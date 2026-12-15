@@ -37,7 +37,7 @@ expect_equal(
 )
 
 expect_equal(
-  dt[, geoyoung(p=price, r=region, n=product, q=quantity, base="1")],
+  dt[, geo.young(p=price, r=region, n=product, q=quantity, base="1")],
   c("1"=1)
 )
 
@@ -75,7 +75,7 @@ expect_no_error(
 )
 
 expect_no_error(
-  dt[, geoyoung(p=price, r=region, n=product, q=quantity, base="1")]
+  dt[, geo.young(p=price, r=region, n=product, q=quantity, base="1")]
 )
 
 expect_no_error(
@@ -200,7 +200,7 @@ expect_equal(dt[, theil(p=price, r=region, n=product, q=quantity, base="1")], PT
 expect_equal(dt[, medgeworth(p=price, r=region, n=product, q=quantity, base="1")], PMe)
 expect_equal(dt[, lowe(p=price, r=region, n=product, q=quantity, base="1", settings=list(qbase="3"))], PLo)
 expect_equal(dt[, young(p=price, r=region, n=product, q=quantity, base="1", settings=list(qbase="3"))], PYo)
-expect_equal(dt[, geoyoung(p=price, r=region, n=product, q=quantity, base="1", settings=list(qbase="3"))], PGeoYo)
+expect_equal(dt[, geo.young(p=price, r=region, n=product, q=quantity, base="1", settings=list(qbase="3"))], PGeoYo)
 expect_equal(dt[, uvalue(p=price, r=region, n=product, q=quantity, base="1")], PUv)
 expect_equal(dt[, banerjee(p=price, r=region, n=product, q=quantity, base="1")], PBan)
 expect_equal(dt[, davies(p=price, r=region, n=product, q=quantity, base="1")], PDav)
@@ -208,9 +208,9 @@ expect_equal(dt[, lehr(p=price, r=region, n=product, q=quantity, base="1")], PLe
 expect_equal(dt[, palgrave(p=price, r=region, n=product, q=quantity, base="1")], PPal)
 expect_equal(dt[, drobisch(p=price, r=region, n=product, q=quantity, base="1")], PDr)
 expect_equal(dt[, svartia(p=price, r=region, n=product, q=quantity, base="1")], PSv)
-expect_equal(dt[, geolaspeyres(p=price, r=region, n=product, q=quantity, base="1")], PGeoLa)
-expect_equal(dt[, geopaasche(p=price, r=region, n=product, q=quantity, base="1")], PGeoPa)
-expect_equal(dt[, geowalsh(p=price, r=region, n=product, q=quantity, base="1")], PGeoWa)
+expect_equal(dt[, geo.laspeyres(p=price, r=region, n=product, q=quantity, base="1")], PGeoLa)
+expect_equal(dt[, geo.paasche(p=price, r=region, n=product, q=quantity, base="1")], PGeoPa)
+expect_equal(dt[, geo.walsh(p=price, r=region, n=product, q=quantity, base="1")], PGeoWa)
 
 # base region 2:
 dt2 <- merge(x=dt, y=dt[region=="2",], by="product", suffixes=c("",".base"))
@@ -316,7 +316,7 @@ expect_equal(dt[, theil(p=price, r=region, n=product, q=quantity, base="2")], PT
 expect_equal(dt[, medgeworth(p=price, r=region, n=product, q=quantity, base="2")], PMe)
 expect_equal(dt[, lowe(p=price, r=region, n=product, q=quantity, base="2", settings=list(qbase="3"))], PLo)
 expect_equal(dt[, young(p=price, r=region, n=product, q=quantity, base="2", settings=list(qbase="3"))], PYo)
-expect_equal(dt[, geoyoung(p=price, r=region, n=product, q=quantity, base="2", settings=list(qbase="3"))], PGeoYo)
+expect_equal(dt[, geo.young(p=price, r=region, n=product, q=quantity, base="2", settings=list(qbase="3"))], PGeoYo)
 expect_equal(dt[, uvalue(p=price, r=region, n=product, q=quantity, base="2")], PUv)
 expect_equal(dt[, banerjee(p=price, r=region, n=product, q=quantity, base="2")], PBan)
 expect_equal(dt[, davies(p=price, r=region, n=product, q=quantity, base="2")], PDav)
@@ -324,9 +324,9 @@ expect_equal(dt[, lehr(p=price, r=region, n=product, q=quantity, base="2")], PLe
 expect_equal(dt[, palgrave(p=price, r=region, n=product, q=quantity, base="2")], PPal)
 expect_equal(dt[, drobisch(p=price, r=region, n=product, q=quantity, base="2")], PDr)
 expect_equal(dt[, svartia(p=price, r=region, n=product, q=quantity, base="2")], PSv)
-expect_equal(dt[, geolaspeyres(p=price, r=region, n=product, q=quantity, base="2")], PGeoLa)
-expect_equal(dt[, geopaasche(p=price, r=region, n=product, q=quantity, base="2")], PGeoPa)
-expect_equal(dt[, geowalsh(p=price, r=region, n=product, q=quantity, base="2")], PGeoWa)
+expect_equal(dt[, geo.laspeyres(p=price, r=region, n=product, q=quantity, base="2")], PGeoLa)
+expect_equal(dt[, geo.paasche(p=price, r=region, n=product, q=quantity, base="2")], PGeoPa)
+expect_equal(dt[, geo.walsh(p=price, r=region, n=product, q=quantity, base="2")], PGeoWa)
 
 # check rebasing:
 expect_equal(
@@ -388,18 +388,18 @@ expect_equal(
 )
 
 expect_equal(
-  dt[, geolaspeyres(p=price, r=region, n=product, q=quantity, base="1")],
-  dt[, geolaspeyres(p=price, r=region, n=product, w=share, base="1")]
+  dt[, geo.laspeyres(p=price, r=region, n=product, q=quantity, base="1")],
+  dt[, geo.laspeyres(p=price, r=region, n=product, w=share, base="1")]
 )
 
 expect_equal(
-  dt[, geopaasche(p=price, r=region, n=product, q=quantity, base="1")],
-  dt[, geopaasche(p=price, r=region, n=product, w=share, base="1")]
+  dt[, geo.paasche(p=price, r=region, n=product, q=quantity, base="1")],
+  dt[, geo.paasche(p=price, r=region, n=product, w=share, base="1")]
 )
 
 expect_equal(
-  dt[, geowalsh(p=price, r=region, n=product, q=quantity, base="1")],
-  dt[, geowalsh(p=price, r=region, n=product, w=share, base="1")]
+  dt[, geo.walsh(p=price, r=region, n=product, q=quantity, base="1")],
+  dt[, geo.walsh(p=price, r=region, n=product, w=share, base="1")]
 )
 
 expect_equal(
@@ -423,30 +423,6 @@ expect_equal(
 )
 
 
-# Settings ----------------------------------------------------------------
-
-
-expect_error(
-  dt[, laspeyres(p=price, r=region, n=product, q=quantity, settings=list(chatty="abc"))]
-)
-
-expect_error(
-  dt[, laspeyres(p=price, r=region, n=product, q=quantity, settings=list(connect="abc"))]
-)
-
-expect_error(
-  dt[, lowe(p=price, r=region, n=product, q=quantity, settings=list(qbase=NA_character_))]
-)
-
-expect_error(
-  dt[, young(p=price, r=region, n=product, q=quantity, settings=list(qbase=NA_character_))]
-)
-
-expect_error(
-  dt[, geoyoung(p=price, r=region, n=product, q=quantity, settings=list(qbase=NA_character_))]
-)
-
-
 # Non-connected data ------------------------------------------------------
 
 
@@ -459,27 +435,57 @@ dt2[, "product":=factor(product, labels=6:9)]
 dt <- rbind(dt1, dt2)
 
 expect_equal(
-  dt[, laspeyres(p=price, r=region, n=product, q=quantity, base="1",
-              settings=list(chatty=FALSE, connect=TRUE))][1],
-  c("1"=1)
+  is.na(dt[, laspeyres(p=price, r=region, n=product, q=quantity, base="1")]),
+  setNames(rep(c(FALSE,TRUE), c(3,4)), 1:7)
 )
 
 expect_equal(
-  dt[, laspeyres(p=price, r=region, n=product, q=quantity, base="1",
-              settings=list(chatty=FALSE, connect=TRUE))][4:7],
-  setNames(rep(NA_real_, 4), 4:7)
+  is.na(dt[, laspeyres(p=price, r=region, n=product, q=quantity, base="4")]),
+  setNames(rep(c(TRUE,FALSE), c(3,4)), 1:7)
 )
 
-expect_equal(
-  dt[, laspeyres(p=price, r=region, n=product, q=quantity, base="4",
-              settings=list(chatty=FALSE, connect=TRUE))][1:3],
-  setNames(rep(NA_real_, 3), 1:3)
+
+# Settings and inputs -----------------------------------------------------
+
+
+# example data:
+set.seed(123)
+dt <- rdata(R=3, B=1, N=4)
+
+expect_error(
+  dt[, medgeworth(p=price, r=region, n=product, q=quantity, w=)]
 )
 
-expect_equal(
-  dt[, laspeyres(p=price, r=region, n=product, q=quantity, base="4",
-              settings=list(chatty=FALSE, connect=TRUE))][4],
-  c("4"=1)
+expect_error(
+  dt[, laspeyres(p=price, r=region, n=product, q=)]
+)
+
+expect_error(
+  dt[, laspeyres(p=price, r=region, n=product, w=)]
+)
+
+expect_error(
+  dt[, laspeyres(p=price, r=region, n=product, q=quantity, settings=list(chatty="abc"))]
+)
+
+expect_error(
+  dt[, laspeyres(p=price, r=region, n=product, q=quantity, settings=list(chatty="abc"))]
+)
+
+expect_error(
+  dt[, laspeyres(p=price, r=region, n=product, q=quantity, settings=list(plot="abc"))]
+)
+
+expect_error(
+  dt[, lowe(p=price, r=region, n=product, q=quantity, settings=list(qbase=NA_character_))]
+)
+
+expect_error(
+  dt[, young(p=price, r=region, n=product, q=quantity, settings=list(qbase=NA_character_))]
+)
+
+expect_error(
+  dt[, geo.young(p=price, r=region, n=product, q=quantity, settings=list(qbase=NA_character_))]
 )
 
 
@@ -563,12 +569,12 @@ PYo4 <- dt[, young(p=p, r=r, n=n, q=q, base="1", settings=list(qbase=NULL))]
 expect_equal(PYo3, PYo4)
 
 # geometric young:
-PGeoYo1 <- pricelevels:::Pmatrix$geoyoung(P=P, Q=Q, qbase=2)
-PGeoYo2 <- dt[, geoyoung(p=p, r=r, n=n, q=q, base="1", settings=list(qbase="2"))]
+PGeoYo1 <- pricelevels:::Pmatrix$geo.young(P=P, Q=Q, qbase=2)
+PGeoYo2 <- dt[, geo.young(p=p, r=r, n=n, q=q, base="1", settings=list(qbase="2"))]
 expect_equal(PGeoYo1, PGeoYo2)
 
-PGeoYo3 <- pricelevels:::Pmatrix$geoyoung(P=P, Q=Q, qbase=NULL)
-PGeoYo4 <- dt[, geoyoung(p=p, r=r, n=n, q=q, base="1", settings=list(qbase=NULL))]
+PGeoYo3 <- pricelevels:::Pmatrix$geo.young(P=P, Q=Q, qbase=NULL)
+PGeoYo4 <- dt[, geo.young(p=p, r=r, n=n, q=q, base="1", settings=list(qbase=NULL))]
 expect_equal(PGeoYo3, PGeoYo4)
 
 # uvalue:
@@ -700,36 +706,36 @@ expect_equal(PSv3, PSv4)
 expect_equal(PSv1, PSv3)
 
 # geolaspey:
-PGeoLa1 <- pricelevels:::Pmatrix$geolaspeyres(P=P, Q=Q)
-PGeoLa2 <- dt[, geolaspeyres(p=p, q=q, r=r, n=n, base="1")]
+PGeoLa1 <- pricelevels:::Pmatrix$geo.laspeyres(P=P, Q=Q)
+PGeoLa2 <- dt[, geo.laspeyres(p=p, q=q, r=r, n=n, base="1")]
 expect_equal(PGeoLa1, PGeoLa2)
 
-PGeoLa3 <- pricelevels:::Pmatrix$geolaspeyres(P=P, W=W)
-PGeoLa4 <- dt[, geolaspeyres(p=p, w=share, r=r, n=n, base="1")]
+PGeoLa3 <- pricelevels:::Pmatrix$geo.laspeyres(P=P, W=W)
+PGeoLa4 <- dt[, geo.laspeyres(p=p, w=share, r=r, n=n, base="1")]
 expect_equal(PGeoLa3, PGeoLa4)
 
 # compare weights versus quantities:
 expect_equal(PGeoLa1, PGeoLa3)
 
 # geopaasche:
-PGeoPa1 <- pricelevels:::Pmatrix$geopaasche(P=P, Q=Q)
-PGeoPa2 <- dt[, geopaasche(p=p, q=q, r=r, n=n, base="1")]
+PGeoPa1 <- pricelevels:::Pmatrix$geo.paasche(P=P, Q=Q)
+PGeoPa2 <- dt[, geo.paasche(p=p, q=q, r=r, n=n, base="1")]
 expect_equal(PGeoPa1, PGeoPa2)
 
-PGeoPa3 <- pricelevels:::Pmatrix$geopaasche(P=P, W=W)
-PGeoPa4 <- dt[, geopaasche(p=p, w=share, r=r, n=n, base="1")]
+PGeoPa3 <- pricelevels:::Pmatrix$geo.paasche(P=P, W=W)
+PGeoPa4 <- dt[, geo.paasche(p=p, w=share, r=r, n=n, base="1")]
 expect_equal(PGeoPa3, PGeoPa4)
 
 # compare weights versus quantities:
 expect_equal(PGeoPa1, PGeoPa3)
 
 # geowalsh:
-PGeoWa1 <- pricelevels:::Pmatrix$geowalsh(P=P, Q=Q)
-PGeoWa2 <- dt[, geowalsh(p=p, q=q, r=r, n=n, base="1")]
+PGeoWa1 <- pricelevels:::Pmatrix$geo.walsh(P=P, Q=Q)
+PGeoWa2 <- dt[, geo.walsh(p=p, q=q, r=r, n=n, base="1")]
 expect_equal(PGeoWa1, PGeoWa2)
 
-PGeoWa3 <- pricelevels:::Pmatrix$geowalsh(P=P, W=W)
-PGeoWa4 <- dt[, geowalsh(p=p, w=share, r=r, n=n, base="1")]
+PGeoWa3 <- pricelevels:::Pmatrix$geo.walsh(P=P, W=W)
+PGeoWa4 <- dt[, geo.walsh(p=p, w=share, r=r, n=n, base="1")]
 expect_equal(PGeoWa3, PGeoWa4)
 
 # compare weights versus quantities:

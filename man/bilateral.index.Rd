@@ -17,10 +17,10 @@
 \alias{svartia}
 \alias{palgrave}
 \alias{drobisch}
-\alias{geolaspeyres}
-\alias{geopaasche}
-\alias{geowalsh}
-\alias{geoyoung}
+\alias{geo.laspeyres}
+\alias{geo.paasche}
+\alias{geo.walsh}
+\alias{geo.young}
 \alias{lowe}
 \alias{young}
 \alias{uvalue}
@@ -30,11 +30,13 @@
 
 \title{Bilateral price indices}
 
-\description{Calculation of bilateral price indices. Currently, the following ones are implemented (see below in alphabetic order).
+\description{
+Calculation of bilateral price indices.
+Currently, the following ones are implemented (see below in alphabetic order).
 }
 
 \usage{
-banerjee(p, r, n, q, base=NULL, settings=list())
+banerjee(p, r, n, q, w=NULL, base=NULL, settings=list())
 
 bmw(p, r, n, base=NULL, settings=list())
 
@@ -42,7 +44,7 @@ carli(p, r, n, base=NULL, settings=list())
 
 cswd(p, r, n, base=NULL, settings=list())
 
-davies(p, r, n, q, base=NULL, settings=list())
+davies(p, r, n, q, w=NULL, base=NULL, settings=list())
 
 drobisch(p, r, n, q, w=NULL, base=NULL, settings=list())
 
@@ -50,13 +52,13 @@ dutot(p, r, n, base=NULL, settings=list())
 
 fisher(p, r, n, q, w=NULL, base=NULL, settings=list())
 
-geolaspeyres(p, r, n, q, w=NULL, base=NULL, settings=list())
+geo.laspeyres(p, r, n, q, w=NULL, base=NULL, settings=list())
 
-geopaasche(p, r, n, q, w=NULL, base=NULL, settings=list())
+geo.paasche(p, r, n, q, w=NULL, base=NULL, settings=list())
 
-geowalsh(p, r, n, q, w=NULL, base=NULL, settings=list())
+geo.walsh(p, r, n, q, w=NULL, base=NULL, settings=list())
 
-geoyoung(p, r, n, q, w=NULL, base=NULL, settings=list())
+geo.young(p, r, n, q, w=NULL, base=NULL, settings=list())
 
 harmonic(p, r, n, base=NULL, settings=list())
 
@@ -80,7 +82,7 @@ toernqvist(p, r, n, q, w=NULL, base=NULL, settings=list())
 
 theil(p, r, n, q, w=NULL, base=NULL, settings=list())
 
-uvalue(p, r, n, q, base=NULL, settings=list())
+uvalue(p, r, n, q, w=NULL, base=NULL, settings=list())
 
 walsh(p, r, n, q, w=NULL, base=NULL, settings=list())
 
@@ -90,14 +92,15 @@ young(p, r, n, q, base=NULL, settings=list())
 \arguments{
    \item{p}{A numeric vector of positive prices.}
    \item{r, n}{A character vector or factor of regional entities \code{r} and products \code{n}, respectively.}
-   \item{q, w}{A numeric vector of non-negative quantities \code{q} or expenditure share weights \code{w} (see Section 'Details'). Either \code{q} or \code{w} must be provided for weighted indices. If both \code{q} and \code{w} are provided, \code{q} will be used.}
-   \item{base}{A character specifying the base region to which all price levels are expressed. If \code{NULL}, base region is set internally.}
+   \item{q, w}{A numeric vector of non-negative quantities \code{q} or expenditure share weights \code{w}. Either \code{q} or \code{w} must be provided for weighted indices. If both \code{q} and \code{w} are provided, \code{q} will be used.}
+   \item{base}{A character specifying the base region to which all price levels are expressed.
+   If \code{NULL}, the base region is set internally.}
    \item{settings}{A list of control settings to be used. The following settings are supported:
    \itemize{
    \item \code{chatty} : A logical specifying if warnings and info messages should be printed or not. The default is \code{getOption("pricelevels.chatty")}.
-   \item \code{connect} : A logical specifying if the data should be checked for connectedness or not. The default is \code{getOption("pricelevels.connect")}. If the data are not connected, price levels are computed within the biggest block of connected regions or the block of regions to which the \code{base} region belongs. See also \code{\link{connect}()}.
+   %\item \code{connect} : A logical specifying if the data should be checked for connectedness or not. The default is \code{getOption("pricelevels.connect")}. If the data are not connected, price levels are computed within the biggest block of connected regions or the block of regions to which the \code{base} region belongs. See also \code{\link{connect}()}.
    \item \code{plot} : A logical specifying if the calculated price levels should be plotted or not. If \code{TRUE}, the price ratios of each region are displayed as boxplots and the price levels are added as colored points. The default is \code{getOption("pricelevels.plot")}.
-   \item \code{qbase} : A character specifying the region \eqn{b} whose quantities (and prices) should be used by \code{lowe()}, \code{young()}, and \code{geoyoung()}. If \code{NULL}, prices are averaged and quantities added up for each product, i.e. \eqn{p_i^b=\sum_{r=1}^{R} p_i^r / R} and \eqn{q_i^b=\sum_{r=1}^{R} q_i^r}.
+   \item \code{qbase} : A character specifying the region \eqn{b} whose quantities (and prices) should be used by \code{lowe()}, \code{young()}, and \code{geo.young()}. If \code{NULL}, prices are averaged and quantities added up for each product, i.e. \eqn{p_i^b=\sum_{r=1}^{R} p_i^r / R} and \eqn{q_i^b=\sum_{r=1}^{R} q_i^r}.
    }}
 }
 
@@ -108,11 +111,17 @@ ILO, IMF, OECD, UNECE, Eurostat and World Bank (2020). \emph{Consumer Price Inde
 }
 
 \details{
-Before calculations start, missing values are removed from the data.
-Duplicated observations for \code{r} and \code{n} are aggregated, that is, duplicated prices \code{p} and weights \code{w} are averaged and duplicated quantities \code{q} added up.
-If there is more than one region in the data, products with prices in only one region \code{r} are removed.
-
-The weights \code{w} must represent expenditure shares defined as \eqn{w_i^r = p_i^r q_i^r / \sum_{j=1}^{N} p_j^r q_j^r}. They are internally (re-)normalized such that they add up to 1 for each region \code{r}.
+Before calculations start, the data are prepared as follows:
+\enumerate{
+  \item Missing values (\code{NA}) are removed.
+  \item The data are checked to be connected.
+  If not, they are subsetted to the block of regions to which the \code{base} region belongs or to the biggest block of connected regions if \code{base=NULL} (see also \code{\link{connect}()}).
+  \item Duplicated observations for \code{r} and \code{n} are aggregated, that is, duplicated prices \code{p} and weights \code{w} are averaged and duplicated quantities \code{q} added up.
+  \item Products with prices in only one region \code{r} are removed if the data contain more than one region.
+  \item Expenditure share weights are derived from prices \code{p} and quantities \code{q}.
+  If only weights \code{w} are provided, these are normalized such that they add up to 1 for each region \code{r}
+  It is important to note that the weights \code{w} must represent expenditure shares defined as \eqn{w_i^r = p_i^r q_i^r / \sum_{j=1}^{N} p_j^r q_j^r}.
+}
 }
 
 \value{A named vector of price levels.}

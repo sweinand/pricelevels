@@ -2,7 +2,65 @@
 
 # Title:  General helper functions
 # Author: Sebastian Weinand
-# Date:   18 June 2025
+# Date:   10 December 2026
+
+# default function settings:
+getSetting <- function(x){
+
+  s <- list(
+    "qbase" = NULL,
+    "gkhamis.tol" = 1e-9,
+    "gkhamis.max.iter" = 99L,
+    "gkhamis.solve" = "iterative",
+    "nlcpd.norm.weights" = TRUE,
+    "nlcpd.self.start" = "s1",
+    "nlcpd.use.jac" = FALSE,
+    "nlcpd.w.delta" = NULL,
+    "geks.method" = "jevons",
+    "geks.all.pairs" = TRUE,
+    "geks.w.pairs" = "none",
+    "geks.qbase" = NULL
+  )
+
+  return(s[[x]])
+
+}
+
+# configure settings:
+configure.settings <- function(s, ...){
+
+  # @args:
+  # s       a list of settings
+  # ...     further elements to be added to s
+
+  # define default settings if not provided:
+  d <- list(...)
+  for(j in seq_along(d)){
+    z <- d[j]
+    if(is.null(s[[names(z)]])) s[names(z)] <- list(z[[names(z)]])
+  }
+
+  # store unexpected settings present in s:
+  attr(x=s, which="unexp") <- setdiff(x=names(s), y=names(d))
+  return(s)
+
+}
+
+# warn for unexpected settings:
+warn.settings <- function(s, warn=NULL){
+
+  # @args:
+  # s       a list of settings
+  # warn    print warning or not
+
+  if(missing(warn) || is.null(warn)) warn <- s$chatty # if warn is NULL, we use chatty
+  z <- attr(x=s, which="unexp")
+  if(length(z)>0L && warn){
+    z <- paste(z, collapse=", ")
+    warning(paste("Unexpected settings ->", z, "not supported"), call.=FALSE)
+  }
+
+}
 
 # set base region:
 set.base <- function(r, base, null.ok, qbase=FALSE, settings=list()){
@@ -22,7 +80,7 @@ set.base <- function(r, base, null.ok, qbase=FALSE, settings=list()){
     base <- names(which.max(table(r)))[1]
     if(settings$chatty){
       if(!qbase){
-        message(paste0("Base region set to base='", base, "'"))
+        message(paste0("Base region set to base=", base))
       }
     }
   }
@@ -32,9 +90,9 @@ set.base <- function(r, base, null.ok, qbase=FALSE, settings=list()){
     base <- names(which.max(table(r)))[1]
     if(settings$chatty){
       if(qbase){
-        warn.msg <- paste0("settings$qbase='", settings$qbase, "' not found -> reset to '", base, "'")
+        warn.msg <- paste0("Region settings$qbase=", settings$qbase, " not found -> reset to ", base)
       }else{
-        warn.msg <- paste0("Base region not found -> reset to base='", base, "'")
+        warn.msg <- paste0("Base region not found -> reset to base=", base)
       }
       warning(warn.msg, call.=FALSE)
     }
@@ -66,12 +124,21 @@ arrange <- function(p, r, n, q=NULL, w=NULL, base, settings=list()){
   # contain 'w=NA' and 'z=NA'
 
   # set default settings if missing:
-  if(is.null(settings$chatty)) settings$chatty <- getOption("pricelevels.chatty")
-  if(is.null(settings$connect)) settings$connect <- getOption("pricelevels.connect")
-  if(is.null(settings$missings)) settings$missings <- TRUE
-  if(is.null(settings$prods)) settings$prods <- FALSE
-  if(is.null(settings$duplicates)) settings$duplicates <- TRUE
-  if(is.null(settings$norm.weights)) settings$norm.weights <- TRUE
+  settings <- configure.settings(
+
+    s=settings,
+
+    # exported settings:
+    "chatty" = getOption("pricelevels.chatty"),
+
+    # non-exported/hidden settings:
+    "connect" = TRUE,
+    "missings" = TRUE,
+    "prods" = FALSE, # different default
+    "duplicates" = TRUE,
+    "norm.weights" = TRUE
+
+  )
 
   # set quantities or weights if available:
   if(is.null(q) && is.null(w)){
@@ -113,6 +180,7 @@ arrange <- function(p, r, n, q=NULL, w=NULL, base, settings=list()){
         dt[, "ng" := neighbors(r=r, n=n, simplify=TRUE)]
         ngbs <- unique(dt$ng[dt$r%in%base])
         dt <- dt[dt$ng%in%ngbs,]
+        dt$ng <- NULL
       }
 
       # warning message:

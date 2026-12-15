@@ -2,7 +2,7 @@
 
 # Title:    Sampling of random price and quantity data
 # Author:   Sebastian Weinand
-# Date:     5 February 2024
+# Date:     14 December 2026
 
 # non-exported helper functions:
 rpi <- function(n, mean=exp(1), sd=exp(1), min=log(1), max=Inf){
@@ -187,7 +187,7 @@ rsales <- function(p, q, amount=0, max.rebate=1/4, max.qi=2){
   check.num(x=amount, null.ok=FALSE, int=c(0, 1))
   check.num(x=max.rebate, null.ok=FALSE, int=c(0.001, 1))
   check.num(x=max.qi, null.ok=FALSE, int=c(1, Inf))
-  check.lengths(x=p, y=q)
+  check.lengths(p=p, q=q)
 
   # sales flag:
   sf <- sample(x=c(TRUE,FALSE), size=length(p), replace=TRUE, prob=c(amount, 1-amount))
@@ -230,8 +230,7 @@ rgaps <- function(r, n, amount=0, prob=NULL, pairs=FALSE, exclude=NULL){
   check.num(x=amount, miss.ok=TRUE, null.ok=FALSE, int=c(0, 1))
   check.num(x=prob, miss.ok=TRUE, null.ok=TRUE, int=c(0, Inf))
   check.log(x=pairs, miss.ok=TRUE, min.len=1, max.len=1, na.ok=FALSE)
-  check.lengths(x=r, y=n)
-  check.lengths(x=r, y=prob)
+  check.lengths(r=r, n=n, prob=prob)
 
   # check input for "exclude":
   if(is.null(exclude) | missing(exclude)){
@@ -259,7 +258,7 @@ rgaps <- function(r, n, amount=0, prob=NULL, pairs=FALSE, exclude=NULL){
     if(length(r)<N*R){
 
       # print warning:
-      warning("Missing prices already present in the data: no further processing.")
+      warning("Missing prices already present in the data -> no further processing")
 
       # output:
       out <- rep(x=FALSE, times=length(r))
@@ -276,7 +275,7 @@ rgaps <- function(r, n, amount=0, prob=NULL, pairs=FALSE, exclude=NULL){
         nmiss <- N*R-n.obs.min
 
         # print warning if missing was set to high:
-        warning(paste0("'amount' reduced to maximum allowed for these data: ", round(1-n.obs.min/(N*R), 2), "."))
+        warning(paste0("Maximum allowed value of amount=", round(1-n.obs.min/(N*R), 2), " used"))
 
       }else{
 
@@ -336,7 +335,7 @@ rweights <- function(r, b, type=~1){
   # input checks:
   check.char(x=r)
   check.char(x=b)
-  check.lengths(x=r, y=b)
+  check.lengths(r=r, b=b)
   if(!inherits(type, "formula")) stop("type must be a formula", call.=FALSE)
 
   # parse variables from formula:
@@ -407,18 +406,30 @@ rdata <- function(R, B, N, gaps=0, weights=~b+r, sales=0, settings=list()){
   check.num(x=B, min.len=1, max.len=1, na.ok=FALSE, int=c(1,Inf))
   check.num(x=N, min.len=1, max.len=B, na.ok=FALSE, int=c(1,Inf))
 
-  # set settings if necessary:
-  if(is.null(settings$gaps.prob)) settings$gaps.prob <- NULL
-  if(is.null(settings$gaps.pairs)) settings$gaps.pairs <- FALSE
-  if(is.null(settings$gaps.exclude)) settings$gaps.exclude <- NULL
-  if(is.null(settings$sales.max.rebate)) settings$sales.max.rebate <- 1/4
-  if(is.null(settings$sales.max.qi)) settings$sales.max.qi <- 2
-  if(is.null(settings$par.add)) settings$par.add <- FALSE
-  if(is.null(settings$round)) settings$round <- TRUE
+  # set default settings if missing:
   sd.defaults <- c("lnP"=1/10, "pi"=exp(1), "delta"=sqrt(1/2), "error"=1/100)
-  if(is.null(settings$par.sd)) settings$par.sd <- sd.defaults
-  settings$par.sd <- c(settings$par.sd, sd.defaults[!names(sd.defaults) %in% names(settings$par.sd)])
+  settings <- configure.settings(
+
+    s=settings,
+
+    # exported settings:
+    "gaps.prob" = NULL,
+    "gaps.pairs" = FALSE,
+    "gaps.exclude" = NULL,
+    "sales.max.rebate" = 0.25,
+    "sales.max.qi" = 2,
+    "par.sd" = sd.defaults,
+    "par.add" = FALSE,
+    "round" = TRUE
+
+  )
+
+  # add some settings if necessary:
+  settings$par.sd <- c(settings$par.sd, sd.defaults[!names(sd.defaults)%in%names(settings$par.sd)])
   settings$par.sd <- as.list(settings$par.sd)
+
+  # warn if unexpected settings are provided:
+  warn.settings(s=settings, warn=TRUE)
 
   # number of regions, product groups and products:
   R <- as.integer(R)

@@ -1,46 +1,49 @@
 # Price level comparisons
 
 The `pricelevels`-package provides index number methods for price comparisons within or between countries.
-As price comparisons over time usually rely on the same index number methods, the package has been denoted more generally as `pricelevels`, though its primary focus is on spatial price comparisons.
 Currently, the following index number methods (or price indices) are implemented.
 
 1. **Bilateral price indices**:
-    - Elementary (unweighted) indices:
+    - Unweighted indices:
       * Jevons: `jevons()`
       * Dutot: `dutot()`
       * Carli: `carli()`
       * Harmonic: `harmonic()`
       * BMW: `bmw()`
       * CSWD: `cswd()`
-    - Unit value related indices:
-      * Unit value index: `uvalue()`
+    - Exogenous price-standardization (or unit value) indices:
+      * Unit value: `uvalue()`
       * Banerjee: `banerjee()`
       * Davies: `davies()`
       * Lehr: `lehr()`
-    - Quantity or expenditure share weighted indices:
-      * (Geometric) Laspeyres: `laspeyres()` and `geolaspeyres()`
-      * (Geometric) Paasche: `paasche()` and `geopaasche()`
+    - Quantity- and expenditure-share-weighted indices:
+      * (Geometric) Laspeyres: `laspeyres()` and `geo.laspeyres()`
+      * (Geometric) Paasche: `paasche()` and `geo.paasche()`
       * Fisher: `fisher()`
       * Törnqvist: `toernqvist()`
-      * (Geometric) Walsh: `walsh()` and `geowalsh()`
+      * (Geometric) Walsh: `walsh()` and `geo.walsh()`
       * Theil: `theil()`
       * Marshall-Edgeworth: `medgeworth()`
       * Palgrave: `palgrave()`
       * Sato-Vartia: `svartia()`
       * Drobisch: `drobisch()`
       * Lowe: `lowe()`
-      * (Geometric) Young: `young()` and `geoyoung()`
+      * (Geometric) Young: `young()` and `geo.young()`
 2. **Multilateral price indices**: 
-    - (Nonlinear) CPD method: `cpd()` and `nlcpd()`
-    - GEKS method: `geks()`
-    - Multilateral systems of equations:
+    - Exogenous price-standardization methods:
+      * Augmented Lehr: `aug.lehr()`
+      * Augmented Banerjee: `aug.banerjee()`
+      * Gerardi: `gerardi()`
+    - Endogenous price-standardization methods:
       * Geary-Khamis: `gkhamis()`
       * Iklé: `ikle()`
       * Rao system: `rao()`
-      * Rao-Hajargasht: `rhajargasht()`
-    - Gerardi index: `gerardi()`
+      * Rao-Hajargasht: `rhajargasht()` 
+    - CPD and NLCPD methods: `cpd()` and `nlcpd()`
+    - GEKS method: `geks()`
 
 Moreover, the package offers functions for sampling and characterizing price data.
-Details can be found in the package vignette.
+To some extent, it can also be used for price comparisons over time, which usually rely on the same index number methods.
+However, the chaining (or splicing) of the resulting temporal price indices is not supported by the `pricelevels`-package.
 
-The `pricelevels`-functions are designed based on `R`'s [`data.table`](https://CRAN.R-project.org/package=data.table)-package.
+The package is designed based on `R`'s [`data.table`](https://CRAN.R-project.org/package=data.table)-package.

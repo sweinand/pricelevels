@@ -43,7 +43,7 @@ rdata(R, B, N, gaps=0, weights=~b+r, sales=0, settings=list())
 \author{Sebastian Weinand}
 
 \value{
-Function \code{rgaps()} returns a logical vector of the same length as \code{r} where \code{TRUE}s indicate gaps and \code{FALSE}s no gaps.
+Function \code{rgaps()} returns a logical vector of the same length as \code{r} where \code{TRUE} indicates a gap.
 
 Function \code{rweights()} returns a numeric vector of (non-negative) expenditure share weights of the same length as \code{r}.
 
@@ -61,11 +61,16 @@ or a list with the simulated data and its underlying parameter values, if \code{
 }
 
 \details{
-The function \code{rgaps()} ensures that gaps do not lead to non-connected price data (see \code{\link{is.connected}()}). Therefore, it could happen that the amount of gaps specified in \code{rgaps()} is only approximate, in particular, in cases where certain regions and/or products should additionally be excluded from exhibiting gaps by \code{exclude}.
+The function \code{rgaps()} ensures that gaps do not lead to non-connected price data (see \code{\link{is.connected}()}).
+Therefore, it could happen that the amount of gaps specified in \code{rgaps()} is only approximate, in particular, in cases where certain regions and/or products should additionally be excluded from exhibiting gaps by \code{exclude}.
 
-If \code{rgaps(pairs=FALSE)}, the minimum number of observations for a connected data set is \eqn{R+N-1}. Otherwise, for \code{rgaps(pairs=TRUE)}, this number is defined by \eqn{2N+\text{max}(0, R-N-1)}.
+If \code{rgaps(pairs=FALSE)}, the minimum number of observations for a connected data set is \eqn{R+N-1}.
+Otherwise, for \code{rgaps(pairs=TRUE)}, this number is defined by \eqn{2N+\text{max}(0, R-N-1)}.
 
-Note that setting \code{sales>0} in function \code{rdata()} distorts the initial price generating process. Consequently, parameter estimates may deviate stronger from their true values. Note also that the expenditure share weights \code{weight} represent the relevance of product groups as (often) derived from national accounts and other data sources. Therefore, they cannot be derived from the simulated prices and quantities in the data, which would represent the expenditure shares of the individual products.}
+Note that setting \code{sales>0} in function \code{rdata()} distorts the initial price generating process.
+Consequently, parameter estimates may deviate stronger from their true values.
+Note also that the expenditure share weights \code{weight} represent the relevance of product groups as (often) derived from national accounts and other data sources.
+Therefore, they cannot be derived from the simulated prices and quantities in the data, which would represent the expenditure shares of the individual products.}
 
 \examples{
 # simulate price data for ten regions and five product groups

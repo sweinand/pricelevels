@@ -1,12 +1,12 @@
 Package: pricelevels
 Type: Package
 Title: Spatial Price Level Comparisons
-Version: 1.4.0
+Version: 1.5.0
 Authors@R: person("Sebastian", "Weinand", role=c("aut", "cre"), email="s.weinand90@googlemail.com")
 Description: Price comparisons within or between countries provide an overall measure of the relative difference in prices, often denoted as price levels. This package provides index number methods for such price comparisons (e.g., The World Bank, 2011, <doi:10.1596/978-0-8213-9728-2>). Moreover, it contains functions for sampling and characterizing price data.
 License: EUPL
 Depends: R (>= 4.0.1)
-Imports: data.table (>= 1.14.0), minpack.lm (>= 1.2-1)
+Imports: data.table (>= 1.16.0), minpack.lm (>= 1.2-1)
 Encoding: UTF-8
 Suggests: 
     knitr,

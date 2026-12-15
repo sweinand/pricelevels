@@ -2,7 +2,7 @@
 
 # Title:  Bilateral index pairs and GEKS method
 # Author: Sebastian Weinand
-# Date:   22 July 2025
+# Date:   15 December 2026
 
 # compute bilateral index pairs:
 index.pairs <- function(p, r, n, q=NULL, w=NULL, settings=list()){
@@ -12,67 +12,66 @@ index.pairs <- function(p, r, n, q=NULL, w=NULL, settings=list()){
   if(missing(w)) w <- NULL
 
   # set default settings if missing:
-  if(is.null(settings$chatty)) settings$chatty <- getOption("pricelevels.chatty")
-  if(is.null(settings$connect)) settings$connect <- FALSE # different to other indices
-  if(is.null(settings$type)) settings$type <- "jevons"
-  if(is.null(settings$all.pairs)) settings$all.pairs <- TRUE
+  settings <- configure.settings(
 
-  # non-exported settings:
-  if(is.null(settings$check.inputs)) settings$check.inputs <- TRUE
-  if(is.null(settings$missings)) settings$missings <- TRUE
-  if(is.null(settings$prods)) settings$prods <- TRUE
-  if(is.null(settings$duplicates)) settings$duplicates <- TRUE
-  if(is.null(settings$norm.weights)) settings$norm.weights <- TRUE
-  # the setting 'settings$base' is only used by geks() as provided
-  # by the user, but always FALSE for index.pairs()
+    s=settings,
 
-  # input checks:
-  if(settings$check.inputs){
+    # exported settings:
+    "chatty" = getOption("pricelevels.chatty"),
+    "method" = getSetting("geks.method"),
+    "all.pairs" = getSetting("geks.all.pairs"),
+    "qbase" = getSetting("geks.qbase"),
 
-    # main inputs:
-    check.num(x=p, int=c(0.001, Inf))
-    check.char(x=r)
-    check.char(x=n)
-    check.num(x=q, miss.ok=TRUE, null.ok=TRUE, int=c(0, Inf))
-    check.num(x=w, miss.ok=TRUE, null.ok=TRUE, int=c(0, Inf))
-    check.lengths(x=r, y=n)
-    check.lengths(x=r, y=p)
-    check.lengths(x=r, y=q)
-    check.lengths(x=r, y=w)
+    # non-exported/hidden settings:
+    "warn" = settings$warn,
+    "connect" = FALSE, # different to other index functions!
+    "missings" = TRUE,
+    "prods" = TRUE,
+    "duplicates" = TRUE,
+    "norm.weights" = TRUE,
+    "base" = NULL # only needed for arrange()
 
-    # settings:
-    check.char(x=settings$type, min.len=1, max.len=Inf, na.ok=FALSE)
-    check.log(x=settings$all.pairs, min.len=1, max.len=1, miss.ok=TRUE, na.ok=FALSE)
-    check.log(x=settings$connect, min.len=1, max.len=1, na.ok=FALSE)
-    check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
-    check.char(x=settings$qbase, min.len=1, max.len=1, null.ok=TRUE, na.ok=FALSE)
+  )
 
+  # main inputs:
+  check.num(x=p, int=c(0.001, Inf))
+  check.char(x=r)
+  check.char(x=n)
+  check.num(x=q, miss.ok=TRUE, null.ok=TRUE, int=c(0, Inf))
+  check.num(x=w, miss.ok=TRUE, null.ok=TRUE, int=c(0, Inf))
+  check.lengths(p=p, r=r, n=n, q=q, w=w)
+
+  # settings:
+  check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
+  check.char(x=settings$method, min.len=1, max.len=Inf, na.ok=FALSE)
+  check.log(x=settings$all.pairs, min.len=1, max.len=1, miss.ok=TRUE, na.ok=FALSE)
+  check.char(x=settings$qbase, min.len=1, max.len=1, null.ok=TRUE, na.ok=FALSE)
+
+  # warn if unexpected settings are provided:
+  warn.settings(s=settings, warn=settings$warn)
+
+  # allowed index methods:
+  mvals <- pindices[pindices$type=="bilateral", ]
+
+  # check against allowed index methods:
+  m <- match.arg(arg=settings$method, choices=mvals$name, several.ok=TRUE)
+
+  # error if quantities or weights required but not provided:
+  if(any(m%in%mvals$name[mvals$uses_q==TRUE & mvals$uses_w==TRUE]) && is.null(q) && is.null(w)){
+    stop("Non-valid input -> q or w required but both missing", call.=FALSE)
   }
 
-  # allowed index types:
-  type.vals <- pindices[type=="bilateral", ]
-
-  # check against allowed index types:
-  type <- match.arg(arg=settings$type, choices=type.vals$name, several.ok=TRUE)
-
-  # error handling for quantity and weights:
-  if(settings$check.inputs){
-
-    if(any(type%in%type.vals$name[type.vals$uses_q==TRUE & type.vals$uses_w==TRUE]) && is.null(q) && is.null(w)){
-      stop(paste0("Non-valid input -> 'q' or 'w' required but both missing"), call.=FALSE)
-    }
-
-    if(any(type%in%type.vals$name[type.vals$uses_q==TRUE & type.vals$uses_w==FALSE]) && is.null(q)){
-      stop(paste0("Non-valid input -> 'q' required but missing"), call.=FALSE)
-    }
-
+  # error if quantities required but not provided:
+  if(any(m%in%mvals$name[mvals$uses_q==TRUE & mvals$uses_w==FALSE]) && is.null(q)){
+    stop("Non-valid input for q -> missing input", call.=FALSE)
   }
 
-  # set "matrix index function" based on type:
-  indexfn <- Pmatrix[match(x=type, table=names(Pmatrix))]
+  # set "matrix index function" based on method:
+  indexfn <- Pmatrix[match(x=m, table=names(Pmatrix))]
 
   # initialize data:
   pdata <- arrange(p=p, r=r, n=n, q=q, w=w, base=settings$base, settings=settings)
+  # settings$base is provided when index.pairs() is called by geks() and NULL otherwise
 
   # convert prices into matrix:
   P <- with(data=pdata, expr=tapply(X=p, INDEX=list(n,r), FUN=mean))
@@ -89,19 +88,17 @@ index.pairs <- function(p, r, n, q=NULL, w=NULL, settings=list()){
   }
 
   # set quantity base region:
-  if(any(c("lowe","young","geoyoung")%in%type)){
+  if(any(c("lowe","young","geoyoung")%in%m)){
     qbase <- set.base(r=pdata$r, base=settings$qbase, null.ok=TRUE, qbase=TRUE, settings=settings)
     if(!is.null(qbase)) qbase <- which(colnames(P)%in%qbase)
   }else{
     qbase <- NULL
   }
 
-  # number of regions or time periods:
-  R <- ncol(P)
-
-  # loop over all indices:
-  out <- vector(mode="list", length=length(type))
-  for(j in seq_along(type)){
+  # calculate all index pairs for each method:
+  R <- ncol(P) # number of regions
+  out <- vector(mode="list", length=length(m))
+  for(j in seq_along(m)){
 
     # container to store price levels:
     res <- matrix(data=NA_real_, nrow=R, ncol=R, dimnames=list(colnames(P), colnames(P)))
@@ -139,21 +136,18 @@ index.pairs <- function(p, r, n, q=NULL, w=NULL, settings=list()){
 
   }
 
-  # convert into datatable:
-  res <- expand.grid("base"=colnames(out[[1]]), "region"=rownames(out[[1]]), KEEP.OUT.ATTRS=FALSE, stringsAsFactors=TRUE)
-  for(j in seq_along(type)) res[, type[j]] <- as.vector(out[[j]])
-  r.lvl.all <- unique(x=c(levels(res$base), levels(res$region)))
-  res$base <- factor(x=res$base, levels=r.lvl.all)
-  res$region <- factor(x=res$region, levels=r.lvl.all)
+  # convert matrix into melted datatable:
+  res <- expand.grid("base"=colnames(P), "region"=colnames(P), KEEP.OUT.ATTRS=FALSE, stringsAsFactors=TRUE)
+  for(j in seq_along(m)) res[, m[j]] <- as.vector(out[[j]])
+  res$base <- factor(x=res$base, levels=colnames(P))
+  res$region <- factor(x=res$region, levels=colnames(P))
   res <- as.data.table(x=res, key=c("base", "region"))
   res <- stats::na.omit(res)
-
-  # print output to console:
   return(res)
 
 }
 
-# compute mutlilateral GEKS index:
+# compute multilateral GEKS index:
 geks.main <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, settings=list()){
 
   # set default if missing:
@@ -161,42 +155,57 @@ geks.main <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, setting
   if(missing(w)) w <- NULL
 
   # set default settings if missing:
-  if(is.null(settings$chatty)) settings$chatty <- getOption("pricelevels.chatty")
-  if(is.null(settings$connect)) settings$connect <- getOption("pricelevels.connect")
-  if(is.null(settings$plot)) settings$plot <- getOption("pricelevels.plot")
-  if(is.null(settings$type)) settings$type <- "jevons"
-  if(is.null(settings$wmethod)) settings$wmethod <- "none"
-  if(is.null(settings$all.pairs)) settings$all.pairs <- TRUE
+  settings <- configure.settings(
 
-  # non-exported settings:
-  if(is.null(settings$check.inputs)) settings$check.inputs <- TRUE
-  if(is.null(settings$missings)) settings$missings <- TRUE
-  if(is.null(settings$prods)) settings$prods <- TRUE
-  if(is.null(settings$duplicates)) settings$duplicates <- TRUE
-  if(is.null(settings$norm.weights)) settings$norm.weights <- TRUE
+    s=settings,
 
-  # input checks:
-  if(settings$check.inputs){
+    # exported settings:
+    "chatty" = getOption("pricelevels.chatty"),
+    "plot" = getOption("pricelevels.plot"),
+    "method" = getSetting("geks.method"),
+    "all.pairs" = getSetting("geks.all.pairs"),
+    "qbase" = getSetting("geks.qbase"),
+    "w.pairs" = getSetting("geks.w.pairs"),
 
-    # main inputs:
-    check.log(x=simplify, miss.ok=TRUE, min.len=1, max.len=1, na.ok=FALSE)
-    check.char(x=base, min.len=1, max.len=1, miss.ok=TRUE, null.ok=TRUE, na.ok=FALSE)
+    # non-exported/hidden settings:
+    "warn" = settings$warn,
+    "connect" = TRUE,
+    "missings" = TRUE,
+    "prods" = TRUE,
+    "duplicates" = TRUE,
+    "norm.weights" = TRUE
 
-    # settings:
-    check.char(x=settings$wmethod, min.len=1, max.len=1, na.ok=FALSE)
+  )
 
-    # input checks of other arguments are performed in index.pairs()
+  # main inputs:
+  check.num(x=p, int=c(0.001, Inf))
+  check.char(x=r)
+  check.char(x=n)
+  check.num(x=q, miss.ok=TRUE, null.ok=TRUE, int=c(0, Inf))
+  check.num(x=w, miss.ok=TRUE, null.ok=TRUE, int=c(0, Inf))
+  check.char(x=base, min.len=1, max.len=1, miss.ok=TRUE, null.ok=TRUE, na.ok=FALSE)
+  check.log(x=simplify, miss.ok=TRUE, min.len=1, max.len=1, na.ok=FALSE)
+  check.lengths(p=p, r=r, n=n, q=q, w=w)
 
-  }
+  # settings:
+  check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
+  check.log(x=settings$plot, min.len=1, max.len=1, na.ok=FALSE)
+  check.char(x=settings$w.pairs, min.len=1, max.len=1, na.ok=FALSE)
+  check.char(x=settings$method, min.len=1, max.len=Inf, na.ok=FALSE)
+  check.log(x=settings$all.pairs, min.len=1, max.len=1, miss.ok=TRUE, na.ok=FALSE)
+  check.char(x=settings$qbase, min.len=1, max.len=1, null.ok=TRUE, na.ok=FALSE)
+
+  # warn if unexpected settings are provided:
+  warn.settings(s=settings, warn=settings$warn)
 
   # match weighting method:
-  wmethod <- match.arg(arg=settings$wmethod, choices=c("none","obs","shares"))
+  w.pairs <- match.arg(arg=settings$w.pairs, choices=c("none","obs","shares"))
 
   # check if weighting method can be applied:
-  if(is.null(q) && is.null(w) && settings$wmethod=="shares"){
-    settings$wmethod <- "none"
+  if(is.null(q) && is.null(w) && settings$w.pairs=="shares"){
+    settings$w.pairs <- "none"
     if(settings$chatty){
-      warning("No quantities 'q' or weights 'w' provided -> settings$wmethod reset to 'none'")
+      warning("No quantities 'q' or weights 'w' provided -> settings$w.pairs reset to 'none'", call.=FALSE)
     }
   }
 
@@ -204,18 +213,20 @@ geks.main <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, setting
   r.lvl <- levels(factor(r))
 
   # compute bilateral price index numbers:
-  pdata <- index.pairs(r=r, n=n, p=p, q=q, w=w, settings=c(list("base"=base), settings))
+  settings$warn <- FALSE # prevent duplicated warnings
+  settings$base <- base # add base region for index.pairs()
+  pdata <- index.pairs(r=r, n=n, p=p, q=q, w=w, settings=settings)
 
-  # get the processed index types:
-  type <- setdiff(colnames(pdata), c("base","region"))
+  # get the processed index methods:
+  m <- setdiff(colnames(pdata), c("base","region"))
 
   # no weighting in second aggregation step:
-  if(settings$wmethod=="none"){
+  if(settings$w.pairs=="none"){
     w2 <- NULL
   }
 
   # weighting with respect to number of intersecting items:
-  if(settings$wmethod=="obs"){
+  if(settings$w.pairs=="obs"){
 
     # compute intersecting observations:
     dtw <- crossprod(as.matrix(table(n, r, dnn=NULL))>0)
@@ -228,7 +239,7 @@ geks.main <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, setting
   }
 
   # weighting with respect to intersecting expenditure shares:
-  if(settings$wmethod=="shares"){
+  if(settings$w.pairs=="shares"){
 
     # address global bindings note when checking:
     s <- s.x <- s.y <- NULL
@@ -252,8 +263,8 @@ geks.main <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, setting
   }
 
   # set response and explanatory variables:
-  index <- as.matrix(subset(x=pdata, select=type))
-  colnames(index) <- paste("geks", colnames(index), sep="-")
+  index <- as.matrix(subset(x=pdata, select=m))
+  colnames(index) <- paste("geks", colnames(index), sep=".")
   r0 <- r # store initial regions for plotting
   r.lvl.all <- unique(x=c(levels(pdata$region), levels(pdata$base)))
   r <- factor(x=pdata$region, levels=r.lvl.all)
@@ -294,8 +305,8 @@ geks.main <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, setting
 
     }
 
-    # gather all region levels:
-    r.lvl.all <- unique(x=c(levels(r), levels(rb)))
+    # # gather all region levels:
+    # r.lvl.all <- unique(x=c(levels(r), levels(rb)))
 
     # compute model matrix:
     lnP <- stats::model.matrix(~r, xlev=r.lvl.all)-stats::model.matrix(~rb, xlev=r.lvl.all)
@@ -320,7 +331,7 @@ geks.main <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, setting
     # add price level of base region:
     r.miss <- setdiff(x=levels(r), y=rownames(out))
     if(is.null(base)) out.miss <- -colSums(out) else out.miss <- 0
-    out.miss <- matrix(data=out.miss, ncol=ncol(out), dimnames=list(r.miss, paste("geks", type, sep="-")))
+    out.miss <- matrix(data=out.miss, ncol=ncol(out), dimnames=list(r.miss, paste("geks", m, sep=".")))
     out <- rbind(out, out.miss)
 
     # match to initial ordering and unlog:
@@ -333,12 +344,10 @@ geks.main <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, setting
   if(settings$plot){
 
     # price data must be arranged once again:
-    settings$chatty <- FALSE
-    settings$static <- TRUE
     pdata <- arrange(p=p, r=r0, n=n, q=q, w=w, base=base, settings=settings)
 
     # compute price ratios:
-    pdata[, "ratio":=ratios(p=p, r=r, n=n, q=q, w=w, base=base, settings=settings)]
+    pdata[, "ratio":=ratios(p=p, r=r, n=n, q=q, w=w, base=base, settings=list(chatty=FALSE, static=TRUE))]
     pdata[, "region":=factor(r, levels=r.lvl)]
     plot.pricelevels(data=pdata, P=out)
 
@@ -348,7 +357,7 @@ geks.main <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, setting
   if(!simplify){
 
     # keep lm-object:
-    if(length(type)>1L){
+    if(length(m)>1L){
       rownames(geks_reg_out$coefficients) <- sub("^(lnP)", "\\1.", rownames(geks_reg_out$coefficients))
     }else{
       names(geks_reg_out$coefficients) <- sub("^(lnP)", "\\1.", names(geks_reg_out$coefficients))
@@ -357,7 +366,6 @@ geks.main <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, setting
 
   }
 
-  # print output to console:
   return(out)
 
 }
@@ -365,6 +373,8 @@ geks.main <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, setting
 # exported function:
 geks <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, settings=list()){
 
+  # we have geks.main(), which always produces a matrix and which is used
+  # by pricelevels(). however, geks() returns a named vector if length(m)=1.
   res <- geks.main(p=p, r=r, n=n, q=q, w=w, base=base, simplify=simplify, settings=settings)
   if(simplify && nrow(res)<=1L) res <- stats::setNames(as.vector(res), colnames(res))
   return(res)

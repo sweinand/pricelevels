@@ -31,11 +31,11 @@ A numeric vector of the same length as \code{p}.
 If \code{base} is not \code{NULL} and \code{static=FALSE}, the attribute \code{attr(x, "base")} is added to the output, providing the respective base region for each product.}
 
 \details{
-If there are \eqn{k=1,\ldots,K^{r}_{n}} duplicated prices for product \eqn{n} in region \eqn{r}, these are averaged using the quantities \code{q} (or similarly as a weighted arithmetic mean using the weights \code{w}) if provided:
+If there are \eqn{k=1,\ldots,K^{r}_{i}} duplicated prices for product \eqn{i} in region \eqn{r}, these are averaged using the quantities \code{q} (or similarly as a weighted arithmetic mean using the weights \code{w}) if provided:
 
-\deqn{\bar{p}^{r}_n = \sum_{k=1}^{K^r_n} p^r_{nk} q^r_{nk} \Big/ \sum_{k=1}^{K^r_n} q^r_{nk}}
+\deqn{\bar{p}^{r}_i = \sum_{k=1}^{K^r_i} p^r_{ik} q^r_{ik} \Big/ \sum_{k=1}^{K^r_i} q^r_{ik}}
 
-Price ratios are then derived for each product \eqn{n} by \eqn{p_n^r \Big/ \frac{1}{R} \sum_{s=1}^{R} \bar{p}_{n}^s} if \code{base=NULL} and by \eqn{p_n^r \big/ \bar{p}^{base}_n} otherwise.
+Price ratios are then derived for each product \eqn{i} by \eqn{p_i^r \Big/ \frac{1}{R} \sum_{s=1}^{R} \bar{p}_{i}^s} if \code{base=NULL} and by \eqn{p_i^r \big/ \bar{p}^{base}_i} otherwise.
 }
 
 \examples{

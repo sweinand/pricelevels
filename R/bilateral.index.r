@@ -2,7 +2,7 @@
 
 # Title:    Bilateral price indices
 # Author:   Sebastian Weinand
-# Date:     20 June 2025
+# Date:     15 December 2026
 
 # see pages 603-628 of the Export and Import Price Index Manual
 # https://www.imf.org/external/np/sta/xipim/pdf/xipim.pdf
@@ -45,39 +45,25 @@ Pmatched <- list(
 
   "medgeworth" = function(p1, q1, w1=NULL, p0, q0, w0=NULL){
 
-    # define weights:
+    # define and normalize weights:
     w <- p0*(q0+q1)/sum(p0*(q0+q1))
-
-    # normalize weights:
     w <- w/sum(w)
-
-    # compute index:
-    res <- weighted.mean(x=p1/p0, w=w)
-
-    # return output:
-    return(res)
+    return(weighted.mean(x=p1/p0, w=w))
 
   },
 
   "lowe" = function(p1, p0, pb=NULL, qb, wb=NULL){
 
-    # define weights:
+    # define and normalize weights:
     w <- p0*qb/sum(p0*qb)
-
-    # normalize weights:
     w <- w/sum(w)
-
-    # compute index:
-    res <- weighted.mean(x=p1/p0, w=w)
-
-    # return output:
-    return(res)
+    return(weighted.mean(x=p1/p0, w=w))
 
   },
 
   "young" = function(p1, p0, pb, qb, wb){
 
-    # define weights:
+    # define and normalize weights:
     if(missing(qb)){
       w <- wb/sum(wb)
     }else{
@@ -85,16 +71,13 @@ Pmatched <- list(
     }
 
     # compute index:
-    res <- weighted.mean(x=p1/p0, w=w)
-
-    # return output:
-    return(res)
+    return(weighted.mean(x=p1/p0, w=w))
 
   },
 
   "laspeyres" = function(p1, q1, w1, p0, q0, w0){
 
-    # derive normalized weights:
+    # define and normalize weights:
     if(missing(q0)){
       w <- w0/sum(w0)
     }else{
@@ -102,16 +85,13 @@ Pmatched <- list(
     }
 
     # compute index:
-    res <- weighted.mean(x=p1/p0, w=w)
-
-    # return output:
-    return(res)
+    return(weighted.mean(x=p1/p0, w=w))
 
   },
 
   "paasche" = function(p1, q1, w1, p0, q0, w0){
 
-    # derive normalized weights:
+    # define and normalize weights:
     if(missing(q1)){
       w <- w1/sum(w1)
     }else{
@@ -119,16 +99,13 @@ Pmatched <- list(
     }
 
     # compute index:
-    res <- 1/weighted.mean(x=p0/p1, w=w)
-
-    # return output:
-    return(res)
+    return(1/weighted.mean(x=p0/p1, w=w))
 
   },
 
   "palgrave" = function(p1, q1, w1, p0, q0, w0){
 
-    # derive normalized weights:
+    # define and normalize weights:
     if(missing(q1)){
       w <- w1/sum(w1)
     }else{
@@ -136,10 +113,7 @@ Pmatched <- list(
     }
 
     # compute index:
-    res <- weighted.mean(x=p1/p0, w=w)
-
-    # return output:
-    return(res)
+    return(weighted.mean(x=p1/p0, w=w))
 
   },
 
@@ -154,23 +128,16 @@ Pmatched <- list(
       w1 <- (p1*q1)/sum(p1*q1)
     }
 
-    # compute weights:
-    w <- sqrt(w0*w1)
-
-    # normalize weights:
-    w <- w/sum(w)
-
     # compute index:
-    res <- weighted.mean(x=sqrt(p1/p0), w=w) / weighted.mean(x=sqrt(p0/p1), w=w)
-
-    # return output:
-    return(res)
+    w <- sqrt(w0*w1)
+    w <- w/sum(w)
+    return(weighted.mean(x=sqrt(p1/p0), w=w) / weighted.mean(x=sqrt(p0/p1), w=w))
 
   },
 
-  "geolaspeyres" = function(p1, q1, w1, p0, q0, w0){
+  "geo.laspeyres" = function(p1, q1, w1, p0, q0, w0){
 
-    # derive normalized weights:
+    # define and normalize weights:
     if(missing(q0)){
       w <- w0/sum(w0)
     }else{
@@ -178,16 +145,13 @@ Pmatched <- list(
     }
 
     # compute index:
-    res <- exp(weighted.mean(x=log(p1/p0), w=w))
-
-    # return output:
-    return(res)
+    return(exp(weighted.mean(x=log(p1/p0), w=w)))
 
   },
 
-  "geopaasche" = function(p1, q1, w1, p0, q0, w0){
+  "geo.paasche" = function(p1, q1, w1, p0, q0, w0){
 
-    # derive normalized weights:
+    # define and normalize weights:
     if(missing(q1)){
       w <- w1/sum(w1)
     }else{
@@ -195,14 +159,11 @@ Pmatched <- list(
     }
 
     # compute index:
-    res <- exp(weighted.mean(x=log(p1/p0), w=w))
-
-    # return output:
-    return(res)
+    return(exp(weighted.mean(x=log(p1/p0), w=w)))
 
   },
 
-  "geowalsh" = function(p1, q1, w1, p0, q0, w0){
+  "geo.walsh" = function(p1, q1, w1, p0, q0, w0){
 
     # set weights:
     if(missing(q0) | missing(q1)){
@@ -213,23 +174,16 @@ Pmatched <- list(
       w1 <- (p1*q1)/sum(p1*q1)
     }
 
-    # compute weights:
-    w <- sqrt(w0*w1)
-
-    # normalize weights:
-    w <- w/sum(w)
-
     # compute index:
-    res <- exp(weighted.mean(x=log(p1/p0), w=w))
-
-    # return output:
-    return(res)
+    w <- sqrt(w0*w1)
+    w <- w/sum(w)
+    return(exp(weighted.mean(x=log(p1/p0), w=w)))
 
   },
 
-  "geoyoung" = function(p1, p0, pb, qb, wb){
+  "geo.young" = function(p1, p0, pb, qb, wb){
 
-    # define weights:
+    # define and normalize weights:
     if(missing(qb)){
       w <- wb/sum(wb)
     }else{
@@ -237,10 +191,7 @@ Pmatched <- list(
     }
 
     # compute index:
-    res <- exp(weighted.mean(x=log(p1/p0), w=w))
-
-    # return output:
-    return(res)
+    return(exp(weighted.mean(x=log(p1/p0), w=w)))
 
   },
 
@@ -255,17 +206,10 @@ Pmatched <- list(
       w1 <- (p1*q1)/sum(p1*q1)
     }
 
-    # compute weights:
-    w <- (w0*w1*(w0+w1)/2)^(1/3)
-
-    # normalize weights:
-    w <- w/sum(w)
-
     # compute index:
-    res <- exp(weighted.mean(x=log(p1/p0), w=w))
-
-    # return output:
-    return(res)
+    w <- (w0*w1*(w0+w1)/2)^(1/3)
+    w <- w/sum(w)
+    return(exp(weighted.mean(x=log(p1/p0), w=w)))
 
   },
 
@@ -280,17 +224,10 @@ Pmatched <- list(
       w1 <- (p1*q1)/sum(p1*q1)
     }
 
-    # compute weights:
-    w <- 0.5*(w0/sum(w0) + w1/sum(w1))
-
-    # normalize weights:
-    w <- w/sum(w)
-
     # compute index:
-    res <- exp(weighted.mean(x=log(p1/p0), w=w))
-
-    # return output:
-    return(res)
+    w <- 0.5*(w0/sum(w0) + w1/sum(w1))
+    w <- w/sum(w)
+    return(exp(weighted.mean(x=log(p1/p0), w=w)))
 
   },
 
@@ -305,81 +242,73 @@ Pmatched <- list(
       w1 <- (p1*q1)/sum(p1*q1)
     }
 
-    # compute weights:
-    w <- ifelse(abs(w1-w0)>1e-7, (w1-w0)/(log(w1)-log(w0)), w0)
-
-    # normalize weights:
+    # compute index:
+    w <- ifelse(test=w1==w0, yes=w0, no=(w1-w0)/(log(w1)-log(w0)))
     w <- w/sum(w)
+    return(exp(weighted.mean(x=log(p1/p0), w=w)))
+
+  },
+
+  "uvalue" = function(p1, q1, w1, p0, q0, w0){
+
+    # set weights:
+    if(missing(q0) | missing(q1)){
+      w0 <- w0/sum(w0)
+      w1 <- w1/sum(w1)
+    }else{
+      w0 <- (p0*q0)/sum(p0*q0)
+      w1 <- (p1*q1)/sum(p1*q1)
+    }
 
     # compute index:
-    res <- exp(weighted.mean(x=log(p1/p0), w=w))
-
-    # return output:
-    return(res)
-
-  },
-
-  "uvalue" = function(p1, q1, w1=NULL, p0, q0, w0=NULL){
-
-    # expenditures:
-    e0 <- sum(p0*q0)
-    e1 <- sum(p1*q1)
-
-    # adjustment factors:
     z <- 1
-    af0 <- sum(q0*z)
-    af1 <- sum(q1*z)
-
-    # index:
-    return((e1/af1) / (e0/af0))
+    return(weighted.mean(x=z/p0, w=w0) / weighted.mean(x=z/p1, w=w1))
 
   },
 
-  "banerjee" = function(p1, q1, w1=NULL, p0, q0, w0=NULL){
+  "banerjee" = function(p1, q1, w1, p0, q0, w0){
 
-    # expenditures:
-    e0 <- sum(p0*q0)
-    e1 <- sum(p1*q1)
+    # set weights:
+    if(missing(q0) | missing(q1)){
+      w0 <- w0/sum(w0)
+      w1 <- w1/sum(w1)
+    }else{
+      w0 <- (p0*q0)/sum(p0*q0)
+      w1 <- (p1*q1)/sum(p1*q1)
+    }
 
-    # adjustment factors:
+    # compute index:
     z <- (p0+p1)/2
-    af0 <- sum(q0*z)
-    af1 <- sum(q1*z)
-
-    # index:
-    return((e1/af1) / (e0/af0))
+    return(weighted.mean(x=z/p0, w=w0) / weighted.mean(x=z/p1, w=w1))
 
   },
 
-  "davies" = function(p1, q1, w1=NULL, p0, q0, w0=NULL){
+  "davies" = function(p1, q1, w1, p0, q0, w0){
 
-    # expenditures:
-    e0 <- sum(p0*q0)
-    e1 <- sum(p1*q1)
+    # set weights:
+    if(missing(q0) | missing(q1)){
+      w0 <- w0/sum(w0)
+      w1 <- w1/sum(w1)
+    }else{
+      w0 <- (p0*q0)/sum(p0*q0)
+      w1 <- (p1*q1)/sum(p1*q1)
+    }
 
-    # adjustment factors:
+    # compute index:
     z <- sqrt(p0*p1)
-    af0 <- sum(q0*z)
-    af1 <- sum(q1*z)
-
-    # index:
-    return((e1/af1) / (e0/af0))
+    return(weighted.mean(x=z/p0, w=w0) / weighted.mean(x=z/p1, w=w1))
 
   },
 
   "lehr" = function(p1, q1, w1=NULL, p0, q0, w0=NULL){
 
-    # expenditures:
-    e0 <- sum(p0*q0)
-    e1 <- sum(p1*q1)
+    # set weights:
+    w0 <- (p0*q0)/sum(p0*q0)
+    w1 <- (p1*q1)/sum(p1*q1)
 
-    # adjustment factors:
-    z <- ifelse(test=(q0+q1)>0, yes=(p0*q0+p1*q1)/(q0+q1), no=0)
-    af0 <- sum(q0*z)
-    af1 <- sum(q1*z)
-
-    # index:
-    return((e1/af1) / (e0/af0))
+    # compute index:
+    z <- ifelse(test=(q0+q1)>0, yes=(p0*q0+p1*q1)/(q0+q1), no=0) # quantities needed!
+    return(weighted.mean(x=z/p0, w=w0) / weighted.mean(x=z/p1, w=w1))
 
   }
 
@@ -435,8 +364,6 @@ Pmatrix <- list(
 
     # set to NA when no intersecting prices were found:
     res[is.nan(res)] <- NA
-
-    # re-transform logs:
     return(res)
 
   },
@@ -446,7 +373,7 @@ Pmatrix <- list(
     # price matrix of base region:
     Pbase <- matrix(data=P[, base], ncol=ncol(P), nrow=nrow(P))
 
-    # set NAs to avoid that means are based on different sets:
+    # avoid that calculations are based on different sets:
     P[is.na(Pbase)] <- NA
     Pbase[is.na(P)] <- NA
 
@@ -455,8 +382,6 @@ Pmatrix <- list(
 
     # set to NA when no intersecting prices were found:
     res[is.nan(res)] <- NA
-
-    # print output to console:
     return(res)
 
   },
@@ -468,8 +393,6 @@ Pmatrix <- list(
 
     # set to NA when no intersecting prices were found:
     res[is.nan(res)] <- NA
-
-    # print output to console:
     return(res)
 
   },
@@ -481,8 +404,6 @@ Pmatrix <- list(
 
     # set to NA when no intersecting prices were found:
     res[is.nan(res)] <- NA
-
-    # print output to console:
     return(res)
 
   },
@@ -492,17 +413,15 @@ Pmatrix <- list(
     # price matrix of base region:
     Pbase <- matrix(data=P[, base], ncol=ncol(P), nrow=nrow(P))
 
-    # set NAs to avoid that means are based on different sets:
+    # avoid that calculations are based on different sets:
     P[is.na(Pbase)] <- NA
     Pbase[is.na(P)] <- NA
 
     # compute index:
-    res <- colSums(x=sqrt(P/Pbase), na.rm=TRUE)/colSums(x=sqrt(Pbase/P), na.rm=TRUE)
+    res <- colMeans(x=sqrt(P/Pbase), na.rm=TRUE)/colMeans(x=sqrt(Pbase/P), na.rm=TRUE)
 
     # set to NA when no intersecting prices were found:
     res[is.nan(res)] <- NA
-
-    # print output to console:
     return(res)
 
   },
@@ -510,28 +429,21 @@ Pmatrix <- list(
   "medgeworth" = function(P, Q, W=NULL, base=1L, qbase=NULL){
 
     # compute price ratios:
-    R <- P / P[, base]
+    R <- P/P[, base]
 
     # define weights:
-    W <- P[,base]*(Q[,base]+Q)
-
-    # align dimensions of weighting matrix:
-    W <- W*matrix(data=1, nrow=nrow(P), ncol=ncol(P), dimnames=dimnames(P))
-
-    # set weights to NA when no intersection of prices:
-    W[is.na(R)] <- NA
+    W <- matrix(data=P[,base]*(Q[,base]+Q), nrow=nrow(P), ncol=ncol(P))
 
     # normalize weights:
+    W[is.na(R)] <- NA # NA when no price ratios
     W <- W/colSums(x=W, na.rm=TRUE)[col(W)]
 
     # compute index:
     res <- colSums(x=W*R, na.rm=TRUE)
 
     # set to NA when no intersecting prices were found:
-    res[is.nan(res) | colSums(x=!is.na(W*P), na.rm=FALSE)<=0] <- NA
-    # -> colSums()-function returns 0 when everything is NA
-
-    # print output to console:
+    res[is.nan(res) | colSums(!is.na(W*R))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
     return(res)
 
   },
@@ -543,28 +455,21 @@ Pmatrix <- list(
 
     # define weights:
     if(is.null(qbase)){
-      W <- P[,base]*rowSums(Q, na.rm=TRUE)
+      W <- matrix(data=P[,base]*rowSums(Q, na.rm=TRUE), ncol=ncol(P), nrow=nrow(P))
     }else{
-      W <- P[,base]*Q[,qbase]
+      W <- matrix(data=P[,base]*Q[,qbase], ncol=ncol(P), nrow=nrow(P))
     }
 
-    # align dimensions of weighting matrix:
-    W <- matrix(data=W, nrow=nrow(P), ncol=ncol(P), dimnames=dimnames(P))
-
-    # set weights to NA when no intersection of prices:
-    W[is.na(R)] <- NA
-
     # normalize weights:
+    W[is.na(R)] <- NA # NA when no intersection of prices
     W <- W/colSums(x=W, na.rm=TRUE)[col(W)]
 
     # compute index:
     res <- colSums(x=W*R, na.rm=TRUE)
 
     # set to NA when no intersecting prices were found:
-    res[is.nan(res) | colSums(x=!is.na(W*P), na.rm=FALSE)<=0] <- NA
-    # -> colSums()-function returns 0 when everything is NA
-
-    # return output:
+    res[is.nan(res) | colSums(!is.na(W*R))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
     return(res)
 
   },
@@ -576,28 +481,21 @@ Pmatrix <- list(
 
     # define weights:
     if(is.null(qbase)){
-      W <- rowMeans(P, na.rm=TRUE)*rowSums(Q, na.rm=TRUE)
+      W <- matrix(data=rowMeans(P, na.rm=TRUE)*rowSums(Q, na.rm=TRUE), ncol=ncol(P), nrow=nrow(P))
     }else{
-      W <- P[,qbase]*Q[,qbase]
+      W <- matrix(data=P[,qbase]*Q[,qbase], ncol=ncol(P), nrow=nrow(P))
     }
 
-    # align dimensions of weighting matrix:
-    W <- matrix(data=W, nrow=nrow(P), ncol=ncol(P), dimnames=dimnames(P))
-
-    # set weights to NA when no intersection of prices:
-    W[is.na(R)] <- NA
-
     # normalize weights:
+    W[is.na(R)] <- NA # NA when no intersection of prices
     W <- W/colSums(x=W, na.rm=TRUE)[col(W)]
 
     # compute index:
     res <- colSums(x=W*R, na.rm=TRUE)
 
     # set to NA when no intersecting prices were found:
-    res[is.nan(res) | colSums(x=!is.na(W*P), na.rm=FALSE)<=0] <- NA
-    # -> colSums()-function returns 0 when everything is NA
-
-    # return output:
+    res[is.nan(res) | colSums(!is.na(W*R))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
     return(res)
 
   },
@@ -605,32 +503,25 @@ Pmatrix <- list(
   "laspeyres" = function(P, Q, W, base=1L, qbase=NULL){
 
     # compute price ratios:
-    R <- P / P[, base]
+    R <- P/P[, base]
 
     # define weights:
     if(missing(Q)){
-      W <- W[, base]
+      W <- matrix(data=W[,base], ncol=ncol(P), nrow=nrow(P))
     }else{
-      W <- P[,base]*Q[,base]
+      W <- matrix(data=P[,base]*Q[,base], ncol=ncol(P), nrow=nrow(P))
     }
 
-    # align dimensions of weighting matrix:
-    W <- W*matrix(data=1, nrow=nrow(P), ncol=ncol(P), dimnames=dimnames(P))
-
-    # set weights to NA when no intersection of prices:
-    W[is.na(R)] <- NA
-
     # normalize weights:
+    W[is.na(R)] <- NA # NA when no intersection of prices
     W <- W/colSums(x=W, na.rm=TRUE)[col(W)]
 
     # compute index:
     res <- colSums(x=W*R, na.rm=TRUE)
 
     # set to NA when no intersecting prices were found:
-    res[is.nan(res) | colSums(x=!is.na(W*P), na.rm=FALSE)<=0] <- NA
-    # -> colSums()-function returns 0 when everything is NA
-
-    # print output to console:
+    res[is.nan(res) | colSums(!is.na(W*R))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
     return(res)
 
   },
@@ -638,7 +529,7 @@ Pmatrix <- list(
   "paasche" = function(P, Q, W, base=1L, qbase=NULL){
 
     # compute price ratios:
-    R <- 1 / (P / P[, base])
+    R <- 1/(P/P[, base])
 
     # compute weights:
     if(missing(Q)){
@@ -647,20 +538,16 @@ Pmatrix <- list(
       W <- P*Q
     }
 
-    # set weights to NA when no intersection of prices:
-    W[is.na(R)] <- NA
-
     # normalize weights:
+    W[is.na(R)] <- NA # NA when no intersection of prices
     W <- W/colSums(x=W, na.rm=TRUE)[col(W)]
 
     # compute index:
     res <- 1/colSums(x=W*R, na.rm=TRUE)
 
     # set to NA when no intersecting prices were found:
-    res[is.nan(res) | colSums(x=!is.na(W*P), na.rm=FALSE)<=0] <- NA
-    # -> colSums()-function returns 0 when everything is NA
-
-    # print output to console:
+    res[is.nan(res) | colSums(!is.na(W*R))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
     return(res)
 
   },
@@ -668,7 +555,7 @@ Pmatrix <- list(
   "palgrave" = function(P, Q, W, base=1L, qbase=NULL){
 
     # compute price ratios:
-    R <- P / P[, base]
+    R <- P/P[, base]
 
     # compute weights:
     if(missing(Q)){
@@ -677,20 +564,16 @@ Pmatrix <- list(
       W <- P*Q
     }
 
-    # set weights to NA when no intersection of prices:
-    W[is.na(R)] <- NA
-
     # normalize weights:
+    W[is.na(R)] <- NA # NA when no intersection of prices
     W <- W/colSums(x=W, na.rm=TRUE)[col(W)]
 
     # compute index:
     res <- colSums(x=W*R, na.rm=TRUE)
 
     # set to NA when no intersecting prices were found:
-    res[is.nan(res) | colSums(x=!is.na(W*P), na.rm=FALSE)<=0] <- NA
-    # -> colSums()-function returns 0 when everything is NA
-
-    # print output to console:
+    res[is.nan(res) | colSums(!is.na(W*R))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
     return(res)
 
   },
@@ -723,51 +606,42 @@ Pmatrix <- list(
     res <- colSums(x=W*sqrt(R), na.rm=TRUE)/colSums(x=W*sqrt(1/R), na.rm=TRUE)
 
     # set to NA when no intersecting prices were found:
-    res[is.nan(res) | colSums(x=!is.na(W*P), na.rm=FALSE)<=0] <- NA
-    # -> colSums()-function returns 0 when everything is NA
-
-    # print output to console:
+    res[is.nan(res) | colSums(!is.na(W*sqrt(R)))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
     return(res)
 
   },
 
-  "geolaspeyres" = function(P, Q, W, base=1L, qbase=NULL){
+  "geo.laspeyres" = function(P, Q, W, base=1L, qbase=NULL){
 
     # compute price ratios:
-    R <- P / P[, base]
+    R <- log(P/P[, base])
 
     # define weights:
     if(missing(Q)){
-      W <- W[, base]
+      W <- matrix(data=W[,base], ncol=ncol(P), nrow=nrow(P))
     }else{
-      W <- P[,base]*Q[,base]
+      W <- matrix(data=P[,base]*Q[,base], ncol=ncol(P), nrow=nrow(P))
     }
 
-    # align dimensions of weighting matrix:
-    W <- W*matrix(data=1, nrow=nrow(P), ncol=ncol(P), dimnames=dimnames(P))
-
-    # set weights to NA when no intersection of prices:
-    W[is.na(R)] <- NA
-
     # normalize weights:
+    W[is.na(R)] <- NA # NA when no intersection of prices
     W <- W/colSums(x=W, na.rm=TRUE)[col(W)]
 
     # compute index:
-    res <- exp(colSums(x=W*log(R), na.rm=TRUE))
+    res <- exp(colSums(x=W*R, na.rm=TRUE))
 
     # set to NA when no intersecting prices were found:
-    res[is.nan(res) | colSums(x=!is.na(W*P), na.rm=FALSE)<=0] <- NA
-    # -> colSums()-function returns 0 when everything is NA
-
-    # print output to console:
+    res[is.nan(res) | colSums(!is.na(W*R))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
     return(res)
 
   },
 
-  "geopaasche" = function(P, Q, W, base=1L, qbase=NULL){
+  "geo.paasche" = function(P, Q, W, base=1L, qbase=NULL){
 
     # compute price ratios:
-    R <- 1 / (P / P[, base])
+    R <- log(1/(P/P[, base]))
 
     # compute weights:
     if(missing(Q)){
@@ -776,25 +650,21 @@ Pmatrix <- list(
       W <- P*Q
     }
 
-    # set weights to NA when no intersection of prices:
-    W[is.na(R)] <- NA
-
     # normalize weights:
+    W[is.na(R)] <- NA # NA when no intersection of prices
     W <- W/colSums(x=W, na.rm=TRUE)[col(W)]
 
     # compute index:
-    res <- 1/exp(colSums(x=W*log(R), na.rm=TRUE))
+    res <- 1/exp(colSums(x=W*R, na.rm=TRUE))
 
     # set to NA when no intersecting prices were found:
-    res[is.nan(res) | colSums(x=!is.na(W*P), na.rm=FALSE)<=0] <- NA
-    # -> colSums()-function returns 0 when everything is NA
-
-    # print output to console:
+    res[is.nan(res) | colSums(!is.na(W*R))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
     return(res)
 
   },
 
-  "geowalsh" = function(P, Q, W, base=1L, qbase=NULL){
+  "geo.walsh" = function(P, Q, W, base=1L, qbase=NULL){
 
     # compute price ratios:
     R <- log(P/P[, base])
@@ -822,43 +692,33 @@ Pmatrix <- list(
     res <- exp(colSums(x=W*R, na.rm=TRUE))
 
     # set to NA when no intersecting prices were found:
-    res[is.nan(res) | colSums(x=!is.na(W*P), na.rm=FALSE)<=0] <- NA
-    # -> colSums()-function returns 0 when everything is NA
-
-    # print output to console:
+    res[is.nan(res) | colSums(!is.na(W*R))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
     return(res)
 
   },
 
-  "geoyoung" = function(P, Q, W=NULL, base=1L, qbase=1L){
+  "geo.young" = function(P, Q, W=NULL, base=1L, qbase=1L){
 
     # compute price ratios:
     R <- log(P/P[, base])
 
-    # define weights:
     if(is.null(qbase)){
-      W <- rowMeans(P, na.rm=TRUE)*rowSums(Q, na.rm=TRUE)
+      W <- matrix(data=rowMeans(P, na.rm=TRUE)*rowSums(Q, na.rm=TRUE), ncol=ncol(P), nrow=nrow(P))
     }else{
-      W <- P[,qbase]*Q[,qbase]
+      W <- matrix(data=P[,qbase]*Q[,qbase], ncol=ncol(P), nrow=nrow(P))
     }
 
-    # align dimensions of weighting matrix:
-    W <- matrix(data=W, nrow=nrow(P), ncol=ncol(P), dimnames=dimnames(P))
-
-    # set weights to NA when no intersection of prices:
-    W[is.na(R)] <- NA
-
     # normalize weights:
+    W[is.na(R)] <- NA # NA when no intersection of prices:
     W <- W/colSums(x=W, na.rm=TRUE)[col(W)]
 
     # compute index:
     res <- exp(colSums(x=W*R, na.rm=TRUE))
 
     # set to NA when no intersecting prices were found:
-    res[is.nan(res) | colSums(x=!is.na(W*P), na.rm=FALSE)<=0] <- NA
-    # -> colSums()-function returns 0 when everything is NA
-
-    # return output:
+    res[is.nan(res) | colSums(!is.na(W*R))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
     return(res)
 
   },
@@ -891,10 +751,8 @@ Pmatrix <- list(
     res <- exp(colSums(x=W*R, na.rm=TRUE))
 
     # set to NA when no intersecting prices were found:
-    res[is.nan(res) | colSums(x=!is.na(W*P), na.rm=FALSE)<=0] <- NA
-    # -> colSums()-function returns 0 when everything is NA
-
-    # print output to console:
+    res[is.nan(res) | colSums(!is.na(W*R))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
     return(res)
 
   },
@@ -927,10 +785,8 @@ Pmatrix <- list(
     res <- exp(colSums(x=W*R, na.rm=TRUE))
 
     # set to NA when no intersecting prices were found:
-    res[is.nan(res) | colSums(x=!is.na(W*P), na.rm=FALSE)<=0] <- NA
-    # -> colSums()-function returns 0 when everything is NA
-
-    # print output to console:
+    res[is.nan(res) | colSums(!is.na(W*R))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
     return(res)
 
   },
@@ -957,122 +813,135 @@ Pmatrix <- list(
 
     # compute new weights:
     W <- (Wall-Wbase)/(log(Wall)-log(Wbase))
-    W <- ifelse(abs(Wall-Wbase)>1e-7, W, Wbase)
+    W <- ifelse(test=Wall==Wbase, yes=Wbase, no=W)
     W <- W/colSums(W, na.rm=TRUE)[col(W)]
 
     # compute index:
     res <- exp(colSums(x=W*R, na.rm=TRUE))
 
     # set to NA when no intersecting prices were found:
-    res[is.nan(res) | colSums(x=!is.na(W*P), na.rm=FALSE)<=0] <- NA
-    # -> colSums()-function returns 0 when everything is NA
-
-    # print output to console:
+    res[is.nan(res) | colSums(!is.na(W*R))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
     return(res)
 
   },
 
-  "uvalue" = function(P, Q, W=NULL, base=1L, qbase=NULL){
+  "uvalue" = function(P, Q, W, base=1L, qbase=NULL){
 
-    # price and quantity matrices for base:
-    Pbase <- matrix(data=P[, base], ncol=ncol(P), nrow=nrow(P))
-    Qbase <- matrix(data=Q[, base], ncol=ncol(Q), nrow=nrow(Q))
+    # set base period prices:
+    Pbase <- matrix(data=P[,base], ncol=ncol(P), nrow=nrow(P))
 
-    # set NAs to avoid that calculations are based on different sets:
-    P[is.na(Pbase*Qbase)] <- NA
-    Q[is.na(Pbase*Qbase)] <- NA
-    Pbase[is.na(P*Q)] <- NA
-    Qbase[is.na(P*Q)] <- NA
+    # set weights:
+    if(missing(Q)){
+      Wbase <- matrix(data=W[,base], ncol=ncol(P), nrow=nrow(P))
+      Wall <- W
+    }else{
+      Wbase <- matrix(data=P[,base]*Q[,base], ncol=ncol(P), nrow=nrow(P))
+      Wall <- P*Q
+    }
 
-    # expenditures:
-    E0 <- colSums(Pbase*Qbase, na.rm=TRUE)
-    E1 <- colSums(P*Q, na.rm=TRUE)
+    # normalize weights:
+    Wbase[is.na(Pbase) | is.na(P)] <- NA
+    Wbase <- Wbase/colSums(x=Wbase, na.rm=TRUE)[col(Wbase)]
+    Wall[is.na(Pbase) | is.na(P)] <- NA
+    Wall <- Wall/colSums(x=Wall, na.rm=TRUE)[col(Wall)]
 
-    # adjustment factors:
+    # compute index:
     Z <- 1
-    AF0 <- colSums(Qbase*Z, na.rm=TRUE)
-    AF1 <- colSums(Q*Z, na.rm=TRUE)
+    res <- colSums(x=Wbase*(Z/Pbase), na.rm=TRUE)/colSums(x=Wall*(Z/P), na.rm=TRUE)
 
-    # index:
-    return((E1/AF1) / (E0/AF0))
+    # set to NA when no intersecting prices were found:
+    res[is.nan(res) | colSums(!is.na(Wbase*(Z/Pbase)))<=0 | colSums(!is.na(Wall*(Z/P)))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
+    return(res)
 
   },
 
-  "banerjee" = function(P, Q, W=NULL, base=1L, qbase=NULL){
+  "banerjee" = function(P, Q, W, base=1L, qbase=NULL){
 
-    # price and quantity matrices for base:
-    Pbase <- matrix(data=P[, base], ncol=ncol(P), nrow=nrow(P))
-    Qbase <- matrix(data=Q[, base], ncol=ncol(Q), nrow=nrow(Q))
+    # set base period prices:
+    Pbase <- matrix(data=P[,base], ncol=ncol(P), nrow=nrow(P))
 
-    # set NAs to avoid that calculations are based on different sets:
-    P[is.na(Pbase*Qbase)] <- NA
-    Q[is.na(Pbase*Qbase)] <- NA
-    Pbase[is.na(P*Q)] <- NA
-    Qbase[is.na(P*Q)] <- NA
+    # set weights:
+    if(missing(Q)){
+      Wbase <- matrix(data=W[,base], ncol=ncol(P), nrow=nrow(P))
+      Wall <- W
+    }else{
+      Wbase <- matrix(data=P[,base]*Q[,base], ncol=ncol(P), nrow=nrow(P))
+      Wall <- P*Q
+    }
 
-    # expenditures:
-    E0 <- colSums(Pbase*Qbase, na.rm=TRUE)
-    E1 <- colSums(P*Q, na.rm=TRUE)
+    # normalize weights:
+    Wbase[is.na(Pbase) | is.na(P)] <- NA
+    Wbase <- Wbase/colSums(x=Wbase, na.rm=TRUE)[col(Wbase)]
+    Wall[is.na(Pbase) | is.na(P)] <- NA
+    Wall <- Wall/colSums(x=Wall, na.rm=TRUE)[col(Wall)]
 
-    # adjustment factors:
+    # compute index:
     Z <- (Pbase+P)/2
-    AF0 <- colSums(Qbase*Z, na.rm=TRUE)
-    AF1 <- colSums(Q*Z, na.rm=TRUE)
+    res <- colSums(x=Wbase*(Z/Pbase), na.rm=TRUE)/colSums(x=Wall*(Z/P), na.rm=TRUE)
 
-    # index:
-    return((E1/AF1) / (E0/AF0))
+    # set to NA when no intersecting prices were found:
+    res[is.nan(res) | colSums(!is.na(Wbase*(Z/Pbase)))<=0 | colSums(!is.na(Wall*(Z/P)))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
+    return(res)
 
   },
 
-  "davies" = function(P, Q, W=NULL, base=1L, qbase=NULL){
+  "davies" = function(P, Q, W, base=1L, qbase=NULL){
 
-    # price and quantity matrices for base:
-    Pbase <- matrix(data=P[, base], ncol=ncol(P), nrow=nrow(P))
-    Qbase <- matrix(data=Q[, base], ncol=ncol(Q), nrow=nrow(Q))
+    # set base period prices:
+    Pbase <- matrix(data=P[,base], ncol=ncol(P), nrow=nrow(P))
 
-    # set NAs to avoid that calculations are based on different sets:
-    P[is.na(Pbase*Qbase)] <- NA
-    Q[is.na(Pbase*Qbase)] <- NA
-    Pbase[is.na(P*Q)] <- NA
-    Qbase[is.na(P*Q)] <- NA
+    # set weights:
+    if(missing(Q)){
+      Wbase <- matrix(data=W[,base], ncol=ncol(P), nrow=nrow(P))
+      Wall <- W
+    }else{
+      Wbase <- matrix(data=P[,base]*Q[,base], ncol=ncol(P), nrow=nrow(P))
+      Wall <- P*Q
+    }
 
-    # expenditures:
-    E0 <- colSums(Pbase*Qbase, na.rm=TRUE)
-    E1 <- colSums(P*Q, na.rm=TRUE)
+    # normalize weights:
+    Wbase[is.na(Pbase) | is.na(P)] <- NA
+    Wbase <- Wbase/colSums(x=Wbase, na.rm=TRUE)[col(Wbase)]
+    Wall[is.na(Pbase) | is.na(P)] <- NA
+    Wall <- Wall/colSums(x=Wall, na.rm=TRUE)[col(Wall)]
 
-    # adjustment factors:
+    # compute index:
     Z <- sqrt(Pbase*P)
-    AF0 <- colSums(Qbase*Z, na.rm=TRUE)
-    AF1 <- colSums(Q*Z, na.rm=TRUE)
+    res <- colSums(x=Wbase*(Z/Pbase), na.rm=TRUE)/colSums(x=Wall*(Z/P), na.rm=TRUE)
 
-    # index:
-    return((E1/AF1) / (E0/AF0))
+    # set to NA when no intersecting prices were found:
+    res[is.nan(res) | colSums(!is.na(Wbase*(Z/Pbase)))<=0 | colSums(!is.na(Wall*(Z/P)))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
+    return(res)
 
   },
 
   "lehr" = function(P, Q, W=NULL, base=1L, qbase=NULL){
 
-    # price and quantity matrices for base:
-    Pbase <- matrix(data=P[, base], ncol=ncol(P), nrow=nrow(P))
-    Qbase <- matrix(data=Q[, base], ncol=ncol(Q), nrow=nrow(Q))
+    # set base period prices:
+    Pbase <- matrix(data=P[,base], ncol=ncol(P), nrow=nrow(P))
 
-    # set NAs to avoid that calculations are based on different sets:
-    P[is.na(Pbase*Qbase)] <- NA
-    Q[is.na(Pbase*Qbase)] <- NA
-    Pbase[is.na(P*Q)] <- NA
-    Qbase[is.na(P*Q)] <- NA
+    # set weights:
+    Wbase <- matrix(data=P[,base]*Q[,base], ncol=ncol(P), nrow=nrow(P))
+    Wall <- P*Q
 
-    # expenditures:
-    E0 <- colSums(Pbase*Qbase, na.rm=TRUE)
-    E1 <- colSums(P*Q, na.rm=TRUE)
+    # normalize weights:
+    Wbase[is.na(Pbase) | is.na(P)] <- NA
+    Wbase <- Wbase/colSums(x=Wbase, na.rm=TRUE)[col(Wbase)]
+    Wall[is.na(Pbase) | is.na(P)] <- NA
+    Wall <- Wall/colSums(x=Wall, na.rm=TRUE)[col(Wall)]
 
-    # adjustment factors:
-    Z <- (Pbase*Qbase+P*Q)/(Qbase+Q)
-    AF0 <- colSums(Qbase*Z, na.rm=TRUE)
-    AF1 <- colSums(Q*Z, na.rm=TRUE)
+    # compute index:
+    Z <- (Pbase*Q[,base]+P*Q)/(Q[,base]+Q) # we still need quantities!
+    res <- colSums(x=Wbase*(Z/Pbase), na.rm=TRUE)/colSums(x=Wall*(Z/P), na.rm=TRUE)
 
-    # index:
-    return((E1/AF1) / (E0/AF0))
+    # set to NA when no intersecting prices were found:
+    res[is.nan(res) | colSums(!is.na(Wbase*(Z/Pbase)))<=0 | colSums(!is.na(Wall*(Z/P)))<=0] <- NA
+    # -> colSums() returns 0 when everything is NA
+    return(res)
 
   }
 
@@ -1118,64 +987,64 @@ Pmatrix$drobisch <- function(P, Q, W, base=1L, qbase=NULL){
 # main function to be called, used for input checking
 # and data preparation, which is the same for each
 # bilateral index
-bilateral.index <- function(p, r, n, q, w=NULL, type, base=NULL, settings=list()){
+bilateral.index <- function(p, r, n, q, w=NULL, method, base=NULL, settings=list()){
 
   # set default if missing:
   if(missing(q)) q <- NULL
   if(missing(w)) w <- NULL
 
   # set default settings if missing:
-  if(is.null(settings$chatty)) settings$chatty <- getOption("pricelevels.chatty")
-  if(is.null(settings$connect)) settings$connect <- getOption("pricelevels.connect")
-  if(is.null(settings$plot)) settings$plot <- getOption("pricelevels.plot")
+  settings <- configure.settings(
 
-  # non-exported settings:
-  if(is.null(settings$check.inputs)) settings$check.inputs <- TRUE
-  if(is.null(settings$missings)) settings$missings <- TRUE
-  if(is.null(settings$prods)) settings$prods <- TRUE
-  if(is.null(settings$duplicates)) settings$duplicates <- TRUE
-  if(is.null(settings$norm.weights)) settings$norm.weights <- TRUE
+    s=settings,
 
-  # input checks:
-  if(settings$check.inputs){
+    # exported settings:
+    "chatty" = getOption("pricelevels.chatty"),
+    "plot" = getOption("pricelevels.plot"),
+    "qbase" = getSetting("qbase"),
 
-    # main inputs:
-    check.num(x=p, int=c(0.001, Inf))
-    check.char(x=r)
-    check.char(x=n)
-    check.num(x=q, null.ok=TRUE, int=c(0, Inf))
-    check.num(x=w, null.ok=TRUE, int=c(0, Inf))
-    check.char(x=type, min.len=1, max.len=Inf, na.ok=FALSE)
-    check.char(x=base, min.len=1, max.len=1, null.ok=TRUE, na.ok=FALSE)
-    check.lengths(x=r, y=n)
-    check.lengths(x=r, y=p)
-    check.lengths(x=r, y=q)
-    check.lengths(x=r, y=w)
+    # non-exported/hidden settings:
+    "warn" = settings$warn,
+    "connect" = TRUE,
+    "missings" = TRUE,
+    "prods" = TRUE,
+    "duplicates" = TRUE,
+    "norm.weights" = TRUE
 
-    # settings:
-    check.log(x=settings$connect, min.len=1, max.len=1, na.ok=FALSE)
-    check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
-    check.char(x=settings$qbase, min.len=1, max.len=1, null.ok=TRUE, na.ok=FALSE)
+  )
 
+  # main inputs:
+  check.num(x=p, int=c(0.001, Inf))
+  check.char(x=r)
+  check.char(x=n)
+  check.num(x=q, null.ok=TRUE, int=c(0, Inf))
+  check.num(x=w, null.ok=TRUE, int=c(0, Inf))
+  check.char(x=method, min.len=1, max.len=Inf, na.ok=FALSE)
+  check.char(x=base, min.len=1, max.len=1, null.ok=TRUE, na.ok=FALSE)
+  check.lengths(p=p, r=r, n=n, q=q, w=w)
+
+  # settings:
+  check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
+  check.log(x=settings$plot, min.len=1, max.len=1, na.ok=FALSE)
+  check.char(x=settings$qbase, min.len=1, max.len=1, null.ok=TRUE, na.ok=FALSE)
+
+  # warn if unexpected settings are provided:
+  warn.settings(s=settings, warn=settings$warn)
+
+  # allowed index methods:
+  mvals <- pindices[pindices$type=="bilateral", ]
+
+  # check against allowed index methods:
+  m <- match.arg(arg=method, choices=mvals$name, several.ok=TRUE)
+
+  # error if quantities or weights required but not provided:
+  if(any(m%in%mvals$name[mvals$uses_q==TRUE & mvals$uses_w==TRUE]) && is.null(q) && is.null(w)){
+    stop("Non-valid input -> q or w required but both missing", call.=FALSE)
   }
 
-  # allowed index types:
-  type.vals <- pindices[type=="bilateral", ]
-
-  # check against allowed index types:
-  type <- match.arg(arg=type, choices=type.vals$name, several.ok=TRUE)
-
-  # error handling for quantity and weights:
-  if(settings$check.inputs){
-
-    if(any(type%in%type.vals$name[type.vals$uses_q==TRUE & type.vals$uses_w==TRUE]) && is.null(q) && is.null(w)){
-      stop(paste0("Non-valid input -> 'q' or 'w' required but both missing"), call.=FALSE)
-    }
-
-    if(any(type%in%type.vals$name[type.vals$uses_q==TRUE & type.vals$uses_w==FALSE]) && is.null(q)){
-      stop(paste0("Non-valid input -> 'q' required but missing"), call.=FALSE)
-    }
-
+  # error if quantities required but not provided:
+  if(any(m%in%mvals$name[mvals$uses_q==TRUE & mvals$uses_w==FALSE]) && is.null(q)){
+    stop("Non-valid input for q -> missing input", call.=FALSE)
   }
 
   # initialize data:
@@ -1189,7 +1058,7 @@ bilateral.index <- function(p, r, n, q, w=NULL, type, base=NULL, settings=list()
 
   # compute lowe, young and geometric young indices:
   out.lowe <- out.young <- out.geoyoung <-NULL
-  if(any(c("lowe","young","geoyoung")%in%type)){
+  if(any(c("lowe","young","geo.young")%in%m)){
 
     # set qbase-region:
     settings$qbase <- set.base(r=pdata$r, base=settings$qbase, null.ok=TRUE, qbase=TRUE, settings=settings)
@@ -1202,29 +1071,29 @@ bilateral.index <- function(p, r, n, q, w=NULL, type, base=NULL, settings=list()
     }
     pdata <- merge(x=pdata, y=pdata.qbase, by="n", all=FALSE, suffixes=c("","_qbase"))
 
-    if("lowe"%in%type){
+    if("lowe"%in%m){
       out.lowe <- pdata[, Pmatched$lowe(p1=p, p0=p_base, qb=q_qbase), by="r"]
     }
 
-    if("young"%in%type){
+    if("young"%in%m){
       out.young <- pdata[, Pmatched$young(p1=p, p0=p_base, pb=p_qbase, qb=q_qbase), by="r"]
     }
 
-    if("geoyoung"%in%type){
-      out.geoyoung <- pdata[, Pmatched$geoyoung(p1=p, p0=p_base, pb=p_qbase, qb=q_qbase), by="r"]
+    if("geo.young"%in%m){
+      out.geoyoung <- pdata[, Pmatched$geo.young(p1=p, p0=p_base, pb=p_qbase, qb=q_qbase), by="r"]
     }
 
   }
 
   # compute remaining indices:
-  type.sub <- setdiff(type, c("lowe","young","geoyoung"))
+  msub <- setdiff(m, c("lowe","young","geo.young"))
 
-  # set "matched index function" based on type:
-  indexfn <- Pmatched[match(x=type.sub, table=names(Pmatched))]
+  # set "matched index function" based on method:
+  indexfn <- Pmatched[match(x=msub, table=names(Pmatched))]
 
   # loop over all indices:
-  out <- vector(mode="list", length=length(type.sub))
-  for(j in seq_along(type.sub)){
+  out <- vector(mode="list", length=length(msub))
+  for(j in seq_along(msub)){
 
     # compute price index for each region:
     if(is.null(q)){
@@ -1236,12 +1105,12 @@ bilateral.index <- function(p, r, n, q, w=NULL, type, base=NULL, settings=list()
   }
 
   # gather data:
-  names(out) <- type.sub
+  names(out) <- msub
   out <- rbindlist(
-    l=c(list("lowe"=out.lowe, "young"=out.young, "geoyoung"=out.geoyoung), out),
+    l=c(list("lowe"=out.lowe, "young"=out.young, "geo.young"=out.geoyoung), out),
     use.names=TRUE, fill=TRUE, idcol="index")
   out <- as.matrix(x=dcast(data=out, formula=index~r, value.var="V1", fill=NA), rownames=TRUE)
-  out <- out[match(x=type, table=rownames(out)), , drop=FALSE]
+  out <- out[match(x=m, table=rownames(out)), , drop=FALSE]
 
   # ensure that results contain all regions, also in cases
   # where no product matches were found. This is important
@@ -1267,182 +1136,182 @@ bilateral.index <- function(p, r, n, q, w=NULL, type, base=NULL, settings=list()
 # package functions:
 jevons <- function(p, r, n, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, w=NULL, q=NULL, type="jevons", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, w=NULL, q=NULL, method="jevons", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 dutot <- function(p, r, n, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, w=NULL, q=NULL, type="dutot", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, w=NULL, q=NULL, method="dutot", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 carli <- function(p, r, n, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, w=NULL, q=NULL, type="carli", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, w=NULL, q=NULL, method="carli", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 harmonic <- function(p, r, n, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, w=NULL, q=NULL, type="harmonic", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, w=NULL, q=NULL, method="harmonic", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 bmw <- function(p, r, n, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, w=NULL, q=NULL, type="bmw", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, w=NULL, q=NULL, method="bmw", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 cswd <- function(p, r, n, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, w=NULL, q=NULL, type="cswd", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, w=NULL, q=NULL, method="cswd", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 medgeworth <- function(p, r, n, q, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=NULL, type="medgeworth", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=NULL, method="medgeworth", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
-uvalue <- function(p, r, n, q, base=NULL, settings=list()){
+uvalue <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=NULL, type="uvalue", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="uvalue", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
-davies <- function(p, r, n, q, base=NULL, settings=list()){
+davies <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=NULL, type="davies", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="davies", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
-banerjee <- function(p, r, n, q, base=NULL, settings=list()){
+banerjee <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=NULL, type="banerjee", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="banerjee", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 lehr <- function(p, r, n, q, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=NULL, type="lehr", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=NULL, method="lehr", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 lowe <- function(p, r, n, q, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=NULL, type="lowe", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=NULL, method="lowe", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 young <- function(p, r, n, q, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=NULL, type="young", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=NULL, method="young", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 laspeyres <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, type="laspey", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="laspey", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 paasche <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, type="paasche", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="paasche", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 palgrave <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, type="palgrave", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="palgrave", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 fisher <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, type="fisher", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="fisher", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 drobisch <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, type="drobisch", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="drobisch", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 walsh <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, type="walsh", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="walsh", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
-geolaspeyres <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
+geo.laspeyres <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, type="geolaspey", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="geo.laspey", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
-geopaasche <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
+geo.paasche <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, type="geopaasche", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="geo.paasche", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
-geowalsh <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
+geo.walsh <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, type="geowalsh", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="geo.walsh", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
-geoyoung <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
+geo.young <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, type="geoyoung", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="geo.young", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 theil <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, type="theil", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="theil", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 toernqvist <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, type="toernq", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="toernq", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 
 }
 svartia <- function(p, r, n, q, w=NULL, base=NULL, settings=list()){
 
-  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, type="svartia", base=base, settings=settings)
+  res <- bilateral.index(r=r, n=n, p=p, q=q, w=w, method="svartia", base=base, settings=settings)
   res <- stats::setNames(as.vector(res), colnames(res))
   return(res)
 

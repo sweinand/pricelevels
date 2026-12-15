@@ -3,7 +3,7 @@
 \alias{cpd}
 \alias{nlcpd}
 
-\title{CPD and NLCPD methods}
+\title{Multilateral CPD and NLCPD methods}
 
 \description{
 The function \code{cpd()} estimates regional price levels by the Country-Product-Dummy (CPD) method, originally developed by Summers (1973).
@@ -20,44 +20,58 @@ nlcpd(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, settings=list(), ...)
 \arguments{
    \item{p}{A numeric vector of positive prices.}
    \item{r, n}{A character vector or factor of regional entities \code{r} and products \code{n}, respectively.}
-   \item{q, w}{A numeric vector of non-negative quantities \code{q} or weights \code{w}. By default, no weights are used in the regression (\code{q=NULL} and \code{w=NULL}). While \code{w} can be any weights considered as appropriate for weighted regression, \code{q} will result in an expenditure share weighted regression (see Section 'Details'). If both \code{q} and \code{w} are provided, \code{q} will be used.}
-   \item{base}{A character specifying the base to which the estimated logarithmic regional price levels are expressed. When \code{NULL}, they refer to the (unweighted) regional average, similar to \code{\link{contr.sum}}.}
-   \item{simplify}{A logical indicating whether the full regression-object should be provided (\code{FALSE}) or a named vector of estimated regional price levels (\code{TRUE}).}
+   \item{q, w}{A numeric vector of non-negative quantities \code{q} or weights \code{w}.
+   If not provided, no weights are used in the regression.
+   While \code{w} can be any weights considered as appropriate for weighted regression, \code{q} will result in an expenditure-share-weighted regression.
+   If both \code{q} and \code{w} are provided, \code{q} will be used.}
+   \item{base}{A character specifying the base region to which the estimated logarithmic price levels are expressed.
+   If \code{NULL}, they refer to the (unweighted) regional average, similar to \code{\link{contr.sum}}.}
+   \item{simplify}{A logical indicating whether the full regression-object should be returned (\code{FALSE}) or a named vector of estimated regional price levels (\code{TRUE}).}
    \item{settings}{A list of control settings to be used. The following settings are supported:
    \itemize{
    \item \code{chatty} : A logical specifying if warnings and info messages should be printed or not. The default is \code{getOption("pricelevels.chatty")}.
-   \item \code{connect} : A logical specifying if the data should be checked for connectedness or not. The default is \code{getOption("pricelevels.connect")}. If the data are not connected, price levels are computed within the biggest block of connected regions or the block of regions to which the \code{base} region belongs. See also \code{\link{connect}()}.
-   \item \code{norm.weights} : A logical specifying if the weights \code{w} should be renormalized such that they add up to 1 for each region \code{r} or not. The default is \code{TRUE}.
+   %\item \code{connect} : A logical specifying if the data should be checked for connectedness or not. The default is \code{getOption("pricelevels.connect")}. If the data are not connected, price levels are computed within the biggest block of connected regions or the block of regions to which the \code{base} region belongs. See also \code{\link{connect}()}.
    \item \code{plot} : A logical specifying if the calculated price levels should be plotted or not. If \code{TRUE}, the price ratios of each region are displayed as boxplots and the price levels are added as colored points. The default is \code{getOption("pricelevels.plot")}.
-   \item \code{self.start} : Only if \code{par=NULL}, the strategy how parameter start values are internally derived by \code{nlcpd()}. Currently, values \code{s1}, \code{s2} and \code{s3} are allowed. For \code{s1}, simple price averages across products and regions are used as start values, while these are derived by the CPD method for strategies \code{s2} and \code{s3}. Start values for \code{delta} are either set to 1 or derived by their first-order condition if \code{s3}. By default, \code{self.start='s1'}.
+   \item \code{norm.weights} : A logical specifying if the weights \code{w} should be renormalized such that they add up to 1 for each region \code{r} or not. The default is \code{TRUE}.
+   \item \code{self.start} : The strategy how parameter start values should be derived by \code{nlcpd()} if not provided, that is, if \code{par=NULL} (see \code{\link[minpack.lm]{nls.lm}}).
+   Currently, strategies \code{s1}, \code{s2} and \code{s3} are available.
+   For \code{s1} (the default), simple price averages across products and regions are used as start values for \eqn{\ln P^r} and \eqn{\ln v_i}, while these are derived by the CPD method for strategies \code{s2} and \code{s3}.
+   Start values for \eqn{\delta_i} are either set to one (for \code{s1} and \code{s2}) or derived by their first-order condition (for \code{s3}).
    %\item \code{use.bounds} : A logical indicating if lower and upper bounds should be used for the parameters \eqn{\ln P^r} and \eqn{\ln \pi_i}. If \code{TRUE}, these are derived from the values in \code{par.start}. If \code{TRUE} and \code{upper} and/or \code{lower} is given as well (see below), the latter are used.
-   \item \code{use.jac} : A logical indicating if the jacobian matrix should be used by \code{nlcpd()} for the nonlinear optimization or not. The default is \code{FALSE}.
-   \item \code{w.delta} : A named vector of weights for the \code{delta}-parameter (see section 'Method'). Vector length must be equal to the number of products, while names must match product names. If not supplied, \eqn{\delta_i} weights are derived internally by \code{nlcpd()} from the weights \code{w}.
+   \item \code{use.jac} : A logical indicating whether the Jacobian matrix should be used by \code{nlcpd()} for the nonlinear optimization or not. The default is \code{FALSE}.
+   \item \code{w.delta} : A named vector of weights for the \eqn{\delta_i}-parameter in \code{nlcpd()}, where the names must match the products \code{n}.
+   If not provided (the default), \code{w.delta} is derived from weights when available and otherwise assumed to be the same for all products.
    }}
-   \item{...}{Further arguments passed to \code{\link[minpack.lm]{nls.lm}}, typically arguments \code{control}, \code{par}, \code{upper}, and \code{lower}. For \code{par}, \code{upper}, and \code{lower}, vectors must have names for each parameter separated by a dot, e.g., \code{lnP.1}, \code{pi.2}, or \code{delta.3}.}
+   \item{...}{Further arguments passed to \code{\link[minpack.lm]{nls.lm}}, typically arguments \code{control}, \code{par}, \code{upper}, and \code{lower}. For \code{par}, \code{upper}, and \code{lower}, vectors must have names for each parameter separated by a dot, e.g., \code{lnP.1}, \code{lnv.2}, or \code{delta.3}.}
 }
 
 \section{Method}{
-The CPD method is a linear regression model that explains the logarithmic price of product \eqn{i} in region \eqn{r}, \eqn{\ln p_i^r}, by the general product price, \eqn{\ln \pi_i}, and the overall price level, \eqn{\ln P^r}:
+The CPD method is a linear regression model that explains the logarithmic price of product \eqn{i} in region \eqn{r}, \eqn{\ln p_i^r}, by the general product price, \eqn{\ln v_i}, and the overall price level, \eqn{\ln P^r}:
 
-\deqn{\ln p_i^r = \ln \pi_i + \ln P^r + u_i^r}
+\deqn{\ln p_i^r = \ln v_i + \ln P^r + u_i^r}
 
-The NLCPD method inflates the CPD model by product-specific elasticities \eqn{\delta_i}:
+The NLCPD method inflates the CPD model by product-specific price level elasticities \eqn{\delta_i}:
 
-\deqn{\ln p_i^r = \ln \pi_i + \delta_i \ln P^r + u_i^r}
+\deqn{\ln p_i^r = \ln v_i + \delta_i \ln P^r + u_i^r}
 
 Both methods require a normalization of the estimated price levels \eqn{\widehat{\ln P^r}} to avoid multicollinearity.
-If \code{base=NULL}, the normalization \eqn{\sum_{r=1}^{R} \widehat{\ln P^r}=0} is used by \code{cpd()} and \code{nlcpd()}; otherwise, one price level is set to 0.
+If \code{base=NULL}, the normalization \eqn{\sum_{r=1}^{R} \widehat{\ln P^r}=0} is used by \code{cpd()} and \code{nlcpd()}; otherwise, the logarithmic price level of one specific region is set to 0.
 The NLCPD method additionally imposes the restriction \eqn{\sum_{i=1}^{N} w_i \widehat{\delta_i}=1}, where the weights \eqn{w_i} can be defined by \code{settings$w.delta}.
 In \code{nlcpd()}, one \eqn{\widehat{\delta_i}}-parameter is derived residually from this restriction instead of being estimated.
 }
 
 \details{
-Before calculations start, missing values are removed from the data.
-Duplicated observations for \code{r} and \code{n} are aggregated, that is, duplicated prices \code{p} and weights \code{w} are averaged and duplicated quantities \code{q} added up.
-If there is more than one region in the data, products with prices in only one region \code{r} are removed.
-
-If \code{q} is provided, expenditure shares are derived as \eqn{w_i^r = p_i^r q_i^r / \sum_{j=1}^{N} p_j^r q_j^r} and used as weights in the regression. If only \code{w} is provided, the weights \code{w} are (re-)normalized by default. If the weights \code{w} do not represent expenditure shares, the (re-)normalization can be turned off by \code{settings=list(norm.weights=FALSE)}.
+Before calculations start, the data are prepared as follows:
+\enumerate{
+  \item Missing values (\code{NA}) are removed.
+  \item The data are checked to be connected.
+  If not, they are subsetted to the block of regions to which the \code{base} region belongs or to the biggest block of connected regions if \code{base=NULL} (see also \code{\link{connect}()}).
+  \item Duplicated observations for \code{r} and \code{n} are aggregated, that is, duplicated prices \code{p} and weights \code{w} are averaged and duplicated quantities \code{q} added up.
+  \item Products with prices in only one region \code{r} are removed if the data contain more than one region.
+  \item If \code{q} is provided, expenditure shares are derived as \eqn{w_i^r = p_i^r q_i^r / \sum_{j=1}^{N} p_j^r q_j^r} and used as weights in the regression.
+  If only \code{w} is provided, the weights \code{w} are normalized by default.
+  If the weights \code{w} do not represent expenditure shares, normalization can be turned off by \code{settings=list(norm.weights=FALSE)}.
+}
 }
 
 \author{Sebastian Weinand}
@@ -87,7 +101,7 @@ dt1[, nlcpd(p=price, r=region, n=product, q=quantity)]
 
 # set individual start values in nlcpd():
 par.init <- list("lnP"=setNames(rep(0, R), 1:R),
-                 "pi"=setNames(rep(2, N), 1:N),
+                 "lnv"=setNames(rep(2, N), 1:N),
                  "delta"=setNames(rep(1, N), 1:N))
 dt1[, nlcpd(p=price, r=region, n=product, q=quantity, par=par.init)]
 

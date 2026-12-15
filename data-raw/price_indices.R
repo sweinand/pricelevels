@@ -1,7 +1,7 @@
 # START
 
 # Title:    Available price indices
-# Date:     28 May 2025
+# Date:     3 December 2026
 
 library(data.table)
 
@@ -17,15 +17,16 @@ bilP <- data.table("name"=names(pricelevels:::Pmatrix),
 
 # multilateral price indices:
 multP <- copy(bilP)
-multP[, "name" := paste("geks", name, sep="-")]
+multP[, "name" := paste("geks", name, sep=".")]
 multP[, "type" := "multilateral"]
 multP <- rbind(multP,
-               data.table("name"=c("cpd","nlcpd","gkhamis","rao","ikle",
-                                   "rhajargasht","gerardi"),
+               data.table("name"=c("cpd","nlcpd",
+                                   "gkhamis","rao","ikle","rhajargasht",
+                                   "gerardi","aug.lehr","aug.banerjee"),
                           "type"="multilateral",
-                          "uses_none"=c(T,T,T,T,T,T,F),
-                          "uses_q"=c(T,T,T,T,T,T,T),
-                          "uses_w"=c(T,T,F,T,T,T,T)))
+                          "uses_none"=c(T,T,T,T,T,T,F,F,F),
+                          "uses_q"=c(T,T,T,T,T,T,T,T,T),
+                          "uses_w"=c(T,T,F,T,T,T,T,F,T)))
 
 # list of all available price indices:
 pindices <- rbind(bilP, multP)

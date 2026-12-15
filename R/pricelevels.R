@@ -2,7 +2,7 @@
 
 # Title:  Spatial price indices
 # Author: Sebastian Weinand
-# Date:   20 June 2025
+# Date:   14 December 2026
 
 # list available price indices:
 list.indices <- function(){
@@ -19,76 +19,102 @@ pricelevels <- function(p, r, n, q=NULL, w=NULL, base=NULL, settings=list()){
   if(missing(w)) w <- NULL
 
   # set default settings if missing:
-  if(is.null(settings$chatty)) settings$chatty <- getOption("pricelevels.chatty")
-  if(is.null(settings$connect)) settings$connect <- getOption("pricelevels.connect")
-  if(is.null(settings$plot)) settings$plot <- getOption("pricelevels.plot")
+  settings <- configure.settings(
 
-  # store and then drop 'settings$type' if provided:
-  if(!is.null(settings$type)){
-    type <- tolower(settings$type)
-    settings$type <- NULL
+    s=settings,
+
+    # exported settings:
+    "chatty" = getOption("pricelevels.chatty"),
+    "plot" = getOption("pricelevels.plot"),
+    "method" = NULL,
+
+    # settings of called functions:
+    "all.pairs" = getSetting("geks.all.pairs"),
+    "qbase" = getSetting("geks.qbase"),
+    "w.pairs" = getSetting("geks.w.pairs"),
+    "solve" = getSetting("gkhamis.solve"),
+    "tol" = getSetting("gkhamis.tol"),
+    "max.iter" = getSetting("gkhamis.max.iter"),
+    "use.jac" = getSetting("nlcpd.use.jac"),
+    "self.start" = getSetting("nlcpd.self.start"),
+    "w.delta" = getSetting("nlcpd.w.delta"),
+
+    # non-exported/hidden settings:
+    "warn" = settings$warn,
+    "connect" = TRUE,
+    "missings" = TRUE,
+    "prods" = TRUE,
+    "duplicates" = TRUE,
+    "norm.weights" = TRUE
+
+  )
+
+  # main input checks:
+  check.num(x=p, int=c(0.001, Inf))
+  check.char(x=r)
+  check.char(x=n)
+  check.num(x=w, null.ok=TRUE, int=c(0, Inf))
+  check.num(x=q, null.ok=TRUE, int=c(0, Inf))
+  check.char(x=base, miss.ok=TRUE, min.len=1, max.len=1, null.ok=TRUE, na.ok=FALSE)
+  check.lengths(p=p, r=r, n=n, q=q, w=w)
+
+  # check settings:
+  check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
+  check.log(x=settings$plot, min.len=1, max.len=1, na.ok=FALSE)
+  check.char(x=settings$method, min.len=1, max.len=Inf, null.ok=TRUE, na.ok=FALSE)
+
+  # warn if unexpected settings are provided:
+  warn.settings(s=settings, warn=settings$warn)
+
+  # exclude indices that are not available in package:
+  if(is.null(settings$method)){
+    m <- list.indices()
   }else{
-    type <- NULL
+    mvals <- list.indices()
+    z <- setdiff(settings$method, mvals)
+    if(length(z)>0L && settings$chatty){
+      warning(paste0("Method not found in list.indices() -> removed settings$method=", paste(z, collapse=", ")), call.=FALSE)
+    }
+    m <- intersect(settings$method, mvals)
   }
 
-  # set defaults for non-exported settings:
-  if(is.null(settings$check.inputs)) settings$check.inputs <- TRUE
-  if(is.null(settings$missings)) settings$missings <- TRUE
-  if(is.null(settings$prods)) settings$prods <- TRUE
-  if(is.null(settings$duplicates)) settings$duplicates <- TRUE
-  if(is.null(settings$norm.weights)) settings$norm.weights <- TRUE # also for cpd() and nlcpd()
-
-  # input checks:
-  if(settings$check.inputs){
-
-    # main input checks:
-    check.num(x=p, int=c(0.001, Inf))
-    check.char(x=r)
-    check.char(x=n)
-    check.num(x=w, null.ok=TRUE, int=c(0, Inf))
-    check.num(x=q, null.ok=TRUE, int=c(0, Inf))
-    check.char(x=base, miss.ok=TRUE, min.len=1, max.len=1, null.ok=TRUE, na.ok=FALSE)
-    check.lengths(x=r, y=n)
-    check.lengths(x=r, y=p)
-    check.lengths(x=r, y=w)
-    check.lengths(x=r, y=q)
-
-    # check settings:
-    check.log(x=settings$connect, min.len=1, max.len=1, na.ok=FALSE)
-    check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
-    check.char(x=type, min.len=1, max.len=Inf, null.ok=TRUE, na.ok=FALSE)
-
+  # exclude indices that require quantities or weights while these are not available:
+  if(is.null(q) && is.null(w)){
+    mvals <- pindices$name[pindices$uses_none==FALSE & pindices$uses_w==TRUE]
+    z <- intersect(m, mvals)
+    if(length(z)>0L && settings$chatty && !is.null(settings$method)){
+      warning(paste0("Input q or w required but missing -> removed settings$method=", paste(z, collapse=", ")), call.=FALSE)
+    }
+    mvals <- pindices$name[pindices$uses_none==FALSE & pindices$uses_w==FALSE]
+    z <- intersect(m, mvals)
+    if(length(z)>0L && settings$chatty && !is.null(settings$method)){
+      warning(paste0("Input q required but missing -> removed settings$method=", paste(z, collapse=", ")), call.=FALSE)
+    }
+    m <- intersect(m, pindices$name[pindices$uses_none==TRUE])
+  }else if(is.null(q)){
+    # exclude indices that require quantities while these are not available:
+    mvals <- pindices$name[(pindices$uses_none==TRUE & pindices$uses_q==FALSE) | pindices$uses_w==TRUE]
+    z <- setdiff(m, mvals)
+    if(length(z)>0L && settings$chatty && !is.null(settings$method)){
+      warning(paste("Input q required but missing -> removed settings$method=", paste(z, collapse=", ")), call.=FALSE)
+    }
+    m <- intersect(m, mvals)
   }
 
   # overwrite some exported settings:
   if(identical(settings$solve, "matrix")){
-    # with wrong user input, this throws an error later when functions
-    # using this argument are evaluated. with input "matrix", this gives
-    # a warning.
     settings$solve <- "iterative"
-    if(settings$chatty){
-      warning("Input for 'settings$solve' reset to 'iterative'", call.=FALSE)
+    if(any(c("gkhamis","ikle","rao","rhajargasht")%in%m, na.rm=TRUE) && settings$chatty){
+      warning("Input for settings$solve reset to 'iterative'", call.=FALSE)
     }
   }
 
-  # allowed index types:
-  if(is.null(q) && is.null(w)){
-    type.vals <- pindices$name[pindices$uses_none==TRUE]
-  }else{
-    if(is.null(q)){
-      type.vals <- pindices$name[(pindices$uses_none==TRUE & pindices$uses_q==FALSE) | pindices$uses_w==TRUE]
-    }else{
-      type.vals <- pindices$name
+  # overwrite some exported settings:
+  if(identical(settings$norm.weights, FALSE)){
+    settings$norm.weights <- TRUE
+    if(any(c("cpd","nlcpd")%in%m, na.rm=TRUE) && settings$chatty){
+      warning("Input for settings$norm.weights reset to TRUE", call.=FALSE)
     }
-  }
-
-  # check against allowed index types:
-  if(is.null(type)){
-    type.null <- TRUE # for ordering of output
-    type <- type.vals
-  }else{
-    type.null <- FALSE
-    type <- match.arg(arg=type, choices=type.vals, several.ok=TRUE)
   }
 
   # initialize data:
@@ -97,153 +123,163 @@ pricelevels <- function(p, r, n, q=NULL, w=NULL, base=NULL, settings=list()){
   # set base region:
   base <- set.base(r=pdata$r, base=base, null.ok=FALSE, settings=settings)
 
-  # store settings for plotting:
-  makeplot <- settings$plot
+  # copy and overwrite settings to avoid double checking:
+  s <- settings
+  s$method <- NULL # drop as we will split this
+  s$missings <- s$duplicates <- s$connect <- s$prods <- s$warn <- s$plot <- FALSE
 
-  # overwrite settings to avoid double checking:
-  settings$missings <- settings$duplicates <- settings$connect <- settings$check.inputs <- settings$plot <- FALSE
+  # bilateral and GEKS indices:
+  mbil <- m[m%in%pindices$name[pindices$type=="bilateral"]]
+  mgeks <- gsub(pattern="^geks\\.", replacement="", x=grep(pattern="^geks\\.", x=m, value=TRUE))
 
-  # class of bilateral indices and geks indices:
-  type.bil <- type[type%in%pindices$name[pindices$type=="bilateral"]]
-  type.geks <- gsub(pattern="^geks-", replacement="", x=grep(pattern="^geks-", x=type, value=TRUE))
-
-  # unweighted indices:
+  # calculations:
   if(is.null(q) && is.null(w)){
 
+    # unweighted indices:
     Pout <- list(
 
-      if(length(type.bil)>0){
-       pdata[, bilateral.index(p=p, r=r, n=n, base=base, type=type.bil, settings=settings)]
+      if(length(mbil)>0){
+        pdata[, bilateral.index(p=p, r=r, n=n, base=base, method=mbil, settings=s)]
       },
 
-      "cpd"=if("cpd"%in%type){
-        pdata[, cpd(p=p, r=r, n=n, base=base, settings=settings)]
+      "cpd"=if("cpd"%in%m){
+        pdata[, cpd(p=p, r=r, n=n, base=base, settings=s)]
       },
 
-      "nlcpd"=if("nlcpd"%in%type){
-        pdata[, nlcpd(p=p, r=r, n=n, base=base, settings=settings)]
+      "nlcpd"=if("nlcpd"%in%m){
+        pdata[, nlcpd(p=p, r=r, n=n, base=base, settings=s)]
       },
 
-      if(length(type.geks)>0){
-        pdata[, geks.main(p=p, r=r, n=n, base=base, settings=c(list("type"=type.geks), settings))]
+      if(length(mgeks)>0){
+        pdata[, geks.main(p=p, r=r, n=n, base=base, settings=c(list("method"=mgeks), s))]
       },
 
-      "rao"=if("rao"%in%type){
-        pdata[, rao(p=p, r=r, n=n, base=base, settings=settings)]
+      "rao"=if("rao"%in%m){
+        pdata[, rao(p=p, r=r, n=n, base=base, settings=s)]
       },
 
-      "rhajargasht"=if("rhajargasht"%in%type){
-        pdata[, rhajargasht(p=p, r=r, n=n, base=base, settings=settings)]
+      "rhajargasht"=if("rhajargasht"%in%m){
+        pdata[, rhajargasht(p=p, r=r, n=n, base=base, settings=s)]
       },
 
-      "ikle"=if("ikle"%in%type){
-        pdata[, ikle(p=p, r=r, n=n, base=base, settings=settings)]
+      "ikle"=if("ikle"%in%m){
+        pdata[, ikle(p=p, r=r, n=n, base=base, settings=s)]
       },
 
-      "gkhamis"=if("gkhamis"%in%type){
-        pdata[, gkhamis(p=p, r=r, n=n, base=base, settings=settings)]
+      "gkhamis"=if("gkhamis"%in%m){
+        pdata[, gkhamis(p=p, r=r, n=n, base=base, settings=s)]
+      }
+
+    )
+
+  }else if(is.null(q) && !is.null(w)){
+
+    # expenditure share weighted indices:
+    Pout <- list(
+
+      if(length(mbil)>0){
+        pdata[, bilateral.index(p=p, r=r, n=n, w=w, base=base, method=mbil, settings=s)]
+      },
+
+      "cpd"=if("cpd"%in%m){
+        pdata[, cpd(p=p, r=r, n=n, w=w, base=base, settings=s)]
+      },
+
+      "nlcpd"=if("nlcpd"%in%m){
+        pdata[, nlcpd(p=p, r=r, n=n, w=w, base=base, settings=s)]
+      },
+
+      if(length(mgeks)>0){
+        pdata[, geks.main(p=p, r=r, n=n, w=w, base=base, settings=c(list("method"=mgeks), s))]
+      },
+
+      "rao"=if("rao"%in%m){
+        pdata[, rao(p=p, r=r, n=n, w=w, base=base, settings=s)]
+      },
+
+      "rhajargasht"=if("rhajargasht"%in%m){
+        pdata[, rhajargasht(p=p, r=r, n=n, w=w, base=base, settings=s)]
+      },
+
+      "ikle"=if("ikle"%in%m){
+        pdata[, ikle(p=p, r=r, n=n, w=w, base=base, settings=s)]
+      },
+
+      "gerardi"=if("gerardi"%in%m){
+        pdata[, gerardi(p=p, r=r, n=n, w=w, base=base, settings=s)]
+      },
+
+      "aug.banerjee"=if("aug.banerjee"%in%m){
+        pdata[, aug.banerjee(p=p, r=r, n=n, w=w, base=base, settings=s)]
       }
 
     )
 
   }else{
 
-    # expenditure share weighted indices:
-    if(is.null(q)){
-
-      Pout <- list(
-
-        if(length(type.bil)>0){
-          pdata[, bilateral.index(p=p, r=r, n=n, w=w, base=base, type=type.bil, settings=settings)]
-        },
-
-        "cpd"=if("cpd"%in%type){
-          pdata[, cpd(p=p, r=r, n=n, w=w, base=base, settings=settings)]
-        },
-
-        "nlcpd"=if("nlcpd"%in%type){
-          pdata[, nlcpd(p=p, r=r, n=n, w=w, base=base, settings=settings)]
-        },
-
-        if(length(type.geks)>0){
-          pdata[, geks.main(p=p, r=r, n=n, w=w, base=base, settings=c(list("type"=type.geks), settings))]
-        },
-
-        "rao"=if("rao"%in%type){
-          pdata[, rao(p=p, r=r, n=n, w=w, base=base, settings=settings)]
-        },
-
-        "rhajargasht"=if("rhajargasht"%in%type){
-          pdata[, rhajargasht(p=p, r=r, n=n, w=w, base=base, settings=settings)]
-        },
-
-        "ikle"=if("ikle"%in%type){
-          pdata[, ikle(p=p, r=r, n=n, w=w, base=base, settings=settings)]
-        },
-
-        "gerardi"=if("gerardi"%in%type){
-          pdata[, gerardi(p=p, r=r, n=n, w=w, base=base, settings=settings)]
-        }
-
-      )
-
     # quantity weighted indices:
-    }else{
+    Pout <- list(
 
-      Pout <- list(
+      if(length(mbil)>0){
+        pdata[, bilateral.index(p=p, r=r, n=n, q=q, base=base, method=mbil, settings=s)]
+      },
 
-        if(length(type.bil)>0){
-          pdata[, bilateral.index(p=p, r=r, n=n, q=q, base=base, type=type.bil, settings=settings)]
-        },
+      "cpd"=if("cpd"%in%m){
+        pdata[, cpd(p=p, r=r, n=n, q=q, base=base, settings=s)]
+      },
 
-        "cpd"=if("cpd"%in%type){
-          pdata[, cpd(p=p, r=r, n=n, q=q, base=base, settings=settings)]
-        },
+      "nlcpd"=if("nlcpd"%in%m){
+        pdata[, nlcpd(p=p, r=r, n=n, q=q, base=base, settings=s)]
+      },
 
-        "nlcpd"=if("nlcpd"%in%type){
-          pdata[, nlcpd(p=p, r=r, n=n, q=q, base=base, settings=settings)]
-        },
+      if(length(mgeks)>0){
+        pdata[, geks.main(p=p, r=r, n=n, q=q, base=base, settings=c(list("method"=mgeks), s))]
+      },
 
-        if(length(type.geks)>0){
-          pdata[, geks.main(p=p, r=r, n=n, q=q, base=base, settings=c(list("type"=type.geks), settings))]
-        },
+      "rao"=if("rao"%in%m){
+        pdata[, rao(p=p, r=r, n=n, q=q, base=base, settings=s)]
+      },
 
-        "rao"=if("rao"%in%type){
-          pdata[, rao(p=p, r=r, n=n, q=q, base=base, settings=settings)]
-        },
+      "rhajargasht"=if("rhajargasht"%in%m){
+        pdata[, rhajargasht(p=p, r=r, n=n, q=q, base=base, settings=s)]
+      },
 
-        "rhajargasht"=if("rhajargasht"%in%type){
-          pdata[, rhajargasht(p=p, r=r, n=n, q=q, base=base, settings=settings)]
-        },
+      "ikle"=if("ikle"%in%m){
+        pdata[, ikle(p=p, r=r, n=n, q=q, base=base, settings=s)]
+      },
 
-        "ikle"=if("ikle"%in%type){
-          pdata[, ikle(p=p, r=r, n=n, q=q, base=base, settings=settings)]
-        },
+      "gerardi"=if("gerardi"%in%m){
+        pdata[, gerardi(p=p, r=r, n=n, q=q, base=base, settings=s)]
+      },
 
-        "gerardi"=if("gerardi"%in%type){
-          pdata[, gerardi(p=p, r=r, n=n, q=q, base=base, settings=settings)]
-        },
+      "aug.banerjee"=if("aug.banerjee"%in%m){
+        pdata[, aug.banerjee(p=p, r=r, n=n, q=q, base=base, settings=s)]
+      },
 
-        "gkhamis"=if("gkhamis"%in%type){
-          pdata[, gkhamis(p=p, r=r, n=n, q=q, base=base, settings=settings)]
-        }
+      "gkhamis"=if("gkhamis"%in%m){
+        pdata[, gkhamis(p=p, r=r, n=n, q=q, base=base, settings=s)]
+      },
 
-      )
+      "aug.lehr"=if("aug.lehr"%in%m){
+        pdata[, aug.lehr(p=p, r=r, n=n, q=q, base=base, settings=s)]
+      }
 
-    }
+    )
 
   }
 
-  # collect results and order alphabetically:
+  # collect results and match to initial ordering:
   out <- do.call("rbind", Pout)
-  if(type.null) out <- out[order(rownames(out)), , drop=FALSE]
-
-  # match to initial ordering:
+  out <- out[match(x=m, table=rownames(out)), , drop=FALSE]
   r.lvl <- levels(factor(r))
-  out <- out[ ,match(x=r.lvl, table=colnames(out)), drop=FALSE]
+  if(is.null(out)){
+    out <- matrix(data=numeric(), nrow=0L, ncol=length(r.lvl))
+  }else{
+    out <- out[ , match(x=r.lvl, table=colnames(out)), drop=FALSE]
+  }
   colnames(out) <- r.lvl
 
-  if(makeplot){
+  if(settings$plot){
 
     # compute price ratios:
     pdata[, "ratio":=ratios(p=p, r=r, n=n, q=w, w=w, base=base, settings=list(chatty=FALSE, static=TRUE))]
@@ -252,7 +288,6 @@ pricelevels <- function(p, r, n, q=NULL, w=NULL, base=NULL, settings=list()){
 
   }
 
-  # return output:
   return(out)
 
 }

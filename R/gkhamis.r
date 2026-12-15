@@ -1,84 +1,73 @@
 # START
 
-# Title:    Multilateral systems of equations
+# Title:    Multilateral endogenous price-standardization methods
 # Author:   Sebastian Weinand
-# Date:     20 June 2025
+# Date:     15 December 2026
 
-# print output for class 'multeq':
-print.multeq <- function(x, ...){
+# print output for class 'meps':
+print.meps <- function(x, ...){
   print(x$par)
   invisible(x)
 }
 
 # solve interrelated equations:
-solve_multeq <- function(p, r, n, q, w, base=NULL, simplify=TRUE, P.FUN, v.FUN, type, settings=list()){
+meps <- function(p, r, n, q, w, base=NULL, simplify=TRUE, P.FUN, v.FUN, type, settings=list()){
 
   # set default if missing:
   if(missing(q)) q <- NULL
   if(missing(w)) w <- NULL
 
   # set default settings if missing:
-  if(is.null(settings$chatty)) settings$chatty <- getOption("pricelevels.chatty")
-  if(is.null(settings$connect)) settings$connect <- getOption("pricelevels.connect")
-  if(is.null(settings$plot)) settings$plot <- getOption("pricelevels.plot")
-  if(is.null(settings$solve)) settings$solve <- "iterative"
-  if(is.null(settings$tol)) settings$tol <- 1e-9
-  if(is.null(settings$max.iter)) settings$max.iter <- 99L
+  settings <- configure.settings(
 
-  # non-exported settings:
-  if(is.null(settings$check.inputs)) settings$check.inputs <- TRUE
-  if(is.null(settings$missings)) settings$missings <- TRUE
-  if(is.null(settings$prods)) settings$prods <- TRUE
-  if(is.null(settings$duplicates)) settings$duplicates <- TRUE
-  if(is.null(settings$norm.weights)) settings$norm.weights <- TRUE
+    s=settings,
 
-  # input checks:
-  if(settings$check.inputs){
+    # exported settings:
+    "chatty" = getOption("pricelevels.chatty"),
+    "plot" = getOption("pricelevels.plot"),
+    "solve" = getSetting("gkhamis.solve"),
+    "tol" = getSetting("gkhamis.tol"),
+    "max.iter" = getSetting("gkhamis.max.iter"),
 
-    # main inputs:
-    check.num(x=p, int=c(0.001, Inf))
-    check.char(x=r)
-    check.char(x=n)
-    check.num(x=w, null.ok=TRUE, int=c(0, Inf))
-    check.num(x=q, null.ok=TRUE, int=c(0, Inf))
-    check.char(x=base, miss.ok=TRUE, min.len=1, max.len=1, null.ok=TRUE, na.ok=FALSE)
-    check.char(x=type, min.len=1, max.len=1, na.ok=FALSE)
-    check.log(x=simplify, miss.ok=TRUE, min.len=1, max.len=1, na.ok=FALSE)
-    check.lengths(x=r, y=n)
-    check.lengths(x=r, y=p)
-    check.lengths(x=r, y=q)
-    check.lengths(x=r, y=w)
+    # non-exported/hidden settings:
+    "warn" = settings$warn,
+    "connect" = TRUE,
+    "missings" = TRUE,
+    "prods" = TRUE,
+    "duplicates" = TRUE,
+    "norm.weights" = TRUE
 
-    # settings:
-    check.log(x=settings$connect, min.len=1, max.len=1, na.ok=FALSE)
-    check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
-    check.char(x=settings$solve, min.len=1, max.len=1, na.ok=FALSE)
-    check.num(x=settings$tol, min.len=1, max.len=1, na.ok=FALSE, int=c(0,Inf))
-    check.num(x=settings$max.iter, min.len=1, max.len=1, na.ok=FALSE, int=c(0,Inf))
+  )
 
-  }
+  # main inputs:
+  check.num(x=p, int=c(0.001, Inf))
+  check.char(x=r)
+  check.char(x=n)
+  check.num(x=w, null.ok=TRUE, int=c(0, Inf))
+  check.num(x=q, null.ok=TRUE, int=c(0, Inf))
+  check.char(x=base, miss.ok=TRUE, min.len=1, max.len=1, null.ok=TRUE, na.ok=FALSE)
+  check.char(x=type, min.len=1, max.len=1, na.ok=FALSE)
+  check.log(x=simplify, miss.ok=TRUE, min.len=1, max.len=1, na.ok=FALSE)
+  check.lengths(p=p, r=r, n=n, q=q, w=w)
 
-  # allowed index typey:
-  type.vals <- c("gkhamis","ikle","rao","rhajargasht")
-  type.vals <- pindices[pindices$name%in%type.vals,]
+  # settings:
+  check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
+  check.log(x=settings$plot, min.len=1, max.len=1, na.ok=FALSE)
+  check.char(x=settings$solve, min.len=1, max.len=1, na.ok=FALSE)
+  check.num(x=settings$tol, min.len=1, max.len=1, na.ok=FALSE, int=c(0,Inf))
+  check.num(x=settings$max.iter, min.len=1, max.len=1, na.ok=FALSE, int=c(0,Inf))
+
+  # warn if unexpected settings are provided:
+  warn.settings(s=settings, warn=settings$warn)
 
   # check against allowed index types:
-  type <- match.arg(arg=type, choices=type.vals$name, several.ok=FALSE)
+  type <- match.arg(arg=type, choices=c("gkhamis","ikle","rao","rhajargasht"), several.ok=FALSE)
 
   # set solve method:
   if(type=="gkhamis"){
     settings$solve <- match.arg(arg=settings$solve, choices=c("iterative","matrix"))
   }else{
     settings$solve <- match.arg(arg=settings$solve, choices="iterative")
-  }
-
-  # error handling for quantity and weights:
-  if(settings$check.inputs){
-
-    if(any(type%in%"gkhamis") && is.null(q) && !is.null(w)){
-      stop(paste0("Non-valid input -> 'q' required but 'w' provided"), call.=FALSE)
-    }
-
   }
 
   # initialize data:
@@ -88,14 +77,14 @@ solve_multeq <- function(p, r, n, q, w, base=NULL, simplify=TRUE, P.FUN, v.FUN, 
   # set base region:
   base <- set.base(r=pdata$r, base=base, null.ok=TRUE, settings=settings)
 
-  # Diewert (1999) solution for geary-khamis:
+  # Diewert (1999) solution for Geary-Khamis:
   if(type=="gkhamis" && settings$solve=="matrix"){
 
     # define matrices:
     Q <- pdata[, tapply(X=q, INDEX=list(r, n), FUN=mean, default=0)]
     E <- pdata[, tapply(X=p*q, INDEX=list(r, n), FUN=mean, default=0)]
     E <- E/rowSums(E)
-    C <- diag(1/colSums(Q), ncol=ncol(Q), nrow=ncol(Q))%*%t(E)%*%Q
+    C <- diag(x=1/colSums(Q), ncol=ncol(Q), nrow=ncol(Q))%*%t(E)%*%Q
 
     # introduce normalization:
     z <- c(1, rep(0, ncol(C)-1))
@@ -103,7 +92,7 @@ solve_multeq <- function(p, r, n, q, w, base=NULL, simplify=TRUE, P.FUN, v.FUN, 
     R[1,] <- 1
 
     # solve for b:
-    b <- as.vector(solve(diag(x=1, ncol=ncol(C), nrow=nrow(C))-C+R)%*%z)
+    b <- as.vector(solve(a=diag(x=1, ncol=ncol(C), nrow=nrow(C))-C+R, b=z))
     names(b) <- colnames(C)
 
     # compute price levels:
@@ -132,7 +121,7 @@ solve_multeq <- function(p, r, n, q, w, base=NULL, simplify=TRUE, P.FUN, v.FUN, 
 
     # print warning if maximum iterations exceeded:
     if(check && i>settings$max.iter && settings$chatty){
-      warning("Iterative procedure stopped at 'max.iter' without reaching convergence.", call.=FALSE)
+      warning("Iterative procedure stopped at max.iter without reaching convergence", call.=FALSE)
     }
 
   }
@@ -184,7 +173,7 @@ solve_multeq <- function(p, r, n, q, w, base=NULL, simplify=TRUE, P.FUN, v.FUN, 
       Ptol <- sapply(X=split(x=Ptol, f=names(Ptol)), "[[", 1L)
       res <- c(res, "niter"=i, list("tol"=c("P"=Ptol)))
     }
-    res <- structure(res, class="multeq")
+    res <- structure(res, class="meps")
 
   }
 
@@ -217,13 +206,7 @@ gkhamis <- function(p, r, n, q=NULL, base=NULL, simplify=TRUE, settings=list()){
   }
 
   # compute index:
-  res <- solve_multeq(
-    p=p, r=r, n=n, q=q, w=NULL,
-    base=base, simplify=simplify, settings=settings,
-    P.FUN=P.def, v.FUN=v.def, type="gkhamis")
-
-  # return output:
-  return(res)
+  return(meps(p=p, r=r, n=n, q=q, w=NULL, base=base, simplify=simplify, settings=settings, P.FUN=P.def, v.FUN=v.def, type="gkhamis"))
 
 }
 
@@ -252,13 +235,7 @@ ikle <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, settings=lis
   }
 
   # compute index:
-  res <- solve_multeq(
-    p=p, r=r, n=n, q=q, w=w,
-    base=base, simplify=simplify, settings=settings,
-    P.FUN=P.def, v.FUN=v.def, type="ikle")
-
-  # return output:
-  return(res)
+  return(meps(p=p, r=r, n=n, q=q, w=w, base=base, simplify=simplify, settings=settings, P.FUN=P.def, v.FUN=v.def, type="ikle"))
 
 }
 
@@ -286,13 +263,7 @@ rao <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, settings=list
   }
 
   # compute index:
-  res <- solve_multeq(
-    p=p, r=r, n=n, q=q, w=w,
-    base=base, simplify=simplify, settings=settings,
-    P.FUN=P.def, v.FUN=v.def, type="rao")
-
-  # return output:
-  return(res)
+  return(meps(p=p, r=r, n=n, q=q, w=w, base=base, simplify=simplify, settings=settings, P.FUN=P.def, v.FUN=v.def, type="rao"))
 
 }
 
@@ -317,46 +288,8 @@ rhajargasht <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, setti
   }
 
   # compute index:
-  res <- solve_multeq(
-    p=p, r=r, n=n, q=q, w=w,
-    base=base, simplify=simplify, settings=settings,
-    P.FUN=P.def, v.FUN=v.def, type="rhajargasht")
-
-  # return output:
-  return(res)
+  return(meps(p=p, r=r, n=n, q=q, w=w, base=base, simplify=simplify, settings=settings, P.FUN=P.def, v.FUN=v.def, type="rhajargasht"))
 
 }
-
-# # gerardi:
-# gerardi <- function(p, r, n, q, w=NULL, base=NULL, simplify=TRUE, settings=list()){
-#
-#   # see Balk (1996, p. 208)
-#   # https://www.scb.se/contentassets/ca21efb41fee47d293bbee5bf7be7fb3/a-comparison-of-ten-methods-for-multilateral-international-price-and-volume-comparison.pdf
-#
-#   # definition of average product prices:
-#   v.def <- function(p, q=NULL, w=NULL, n, P){
-#     res <- exp(stats::ave(x=log(p), n, FUN=mean))
-#     names(res) <- n
-#     return(res)
-#   }
-#
-#   # definition of price levels:
-#   P.def <- function(p, q=NULL, w, r, v){
-#     res <- 1 / (stats::ave(x=w*(v/p), r, FUN=sum) / stats::ave(x=w, r, FUN=sum))
-#     # res <- ave(x=p*q, r, FUN=sum) / ave(x=v*q, r, FUN=sum)
-#     names(res) <- r
-#     return(res)
-#   }
-#
-#   # compute index:
-#   res <- solve_multeq(
-#     p=p, r=r, n=n, q=q, w=w,
-#     base=base, simplify=simplify, settings=settings,
-#     P.FUN=P.def, v.FUN=v.def, type="gerardi")
-#
-#   # return output:
-#   return(res)
-#
-# }
 
 # END

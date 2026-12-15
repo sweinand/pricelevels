@@ -1,3 +1,41 @@
+# pricelevels 1.5.0
+
+**Breaking changes:**
+
+1. Renamed the following functions:
+   * `geolaspeyres()` to `geo.laspeyres()`
+   * `geoyoung()` to `geo.young()`
+   * `geowalsh()` to `geo.walsh()`
+   * `geopaasche()` to `geo.paasche()`
+
+2. Renamed the following function settings:
+   * For `geks()`, renamed `settings$wmethod` to `settings$w.pairs`
+   * For `pricelevels()` and `geks()`, renamed `settings$type` to `settings$method`
+
+3. Renamed the parameter names `pi` to `lnv` for `cpd()` and `nlcpd()`.
+
+4. Removed `options(pricelevels.plot)` from the global package options and `settings$connect` from the function settings.
+Data are now always checked according to `settings$connect=TRUE`.
+
+5. Removed `settings$variant` from `gerardi()`.
+
+
+**New features and other changes:**
+
+1. Implemented the augmented Lehr and Banerjee indices in the functions `aug.lehr()` and `aug.banerjee()`.
+These complement the Gerardi index in `gerardi()`, which can be understood as an augmented Davies index.
+
+2. The function `pricelevels()` no longer breaks if `settings$method` contains unexpected index methods or cannot be calculated because quantities or weights are missing.
+Instead, these index methods are removed with a warning from `settings$method`.
+
+3. The functions `uvalue()`, `davies()` and `banerjee()` now also support the use of expenditure share weights.
+Before, they required always quantities.
+
+4. All functions supporting `settings$plot` now check the input provided for `settings$plot`.
+
+5. Introduced warnings if unexpected `settings` are provided by the user.
+
+
 # pricelevels 1.4.0
 
 **Bug fixes:**

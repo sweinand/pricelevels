@@ -2,7 +2,7 @@
 
 # Title:  Input checks
 # Author: Sebastian Weinand
-# Date:   16 January 2024
+# Date:   9 December 2026
 
 # check character and factor inputs:
 check.char <- function(x, min.len=1, max.len=Inf, miss.ok=FALSE, null.ok=FALSE, na.ok=TRUE){
@@ -67,14 +67,13 @@ check.num <- function(x, min.len=1, max.len=Inf, miss.ok=FALSE, null.ok=FALSE, n
 }
 
 # check identical length of input vectors:
-check.lengths <- function(x, y){
+check.lengths <- function(...){
 
-  input_x <- deparse(substitute(x))
-  input_y <- deparse(substitute(y))
-  msg_prefix <- paste("Non-valid input for", input_x, "or", input_y, "->")
-
-  if(!is.null(x) && !is.null(y)){
-    if(length(x) != length(y)) stop(paste(msg_prefix, "vectors must be of equal length"), call. = FALSE)
+  d <- list(...)
+  l <- lengths(Filter(Negate(is.null), d))
+  msg_prefix <- paste("Non-valid input for", paste(names(l), collapse=", "), "->")
+  if(length(unique(l))>1L){
+    stop(paste(msg_prefix, "vectors must be of equal length"), call.=FALSE)
   }
 
 }

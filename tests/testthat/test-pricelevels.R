@@ -57,8 +57,8 @@ expect_no_error(
 
 
 # example data:
-set.seed(123)
-dt <- rdata(R=3, B=1, N=4, gaps=0.2, settings=list(exclude=data.frame("r"=1, "n"=NA)))
+set.seed(1)
+dt <- rdata(R=3, B=1, N=4, gaps=0.2, settings=list("gaps.exclude"=data.frame("r"=1, "n"=NA)))
 dt[, "weight" := rweights(r=region, b=product, type=~b)]
 
 # expect no error:
@@ -96,50 +96,6 @@ expect_true(
 )
 
 
-# Settings ----------------------------------------------------------------
-
-
-expect_error(
-  dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(chatty="abc"))]
-)
-
-expect_error(
-  dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(connect="abc"))]
-)
-
-expect_error(
-  dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(wmethod="abc"))]
-)
-
-expect_error(
-  dt[, pricelevels(p=price, r=region, n=product, q=quantity, base="1", settings=list(solve="abc"))]
-)
-
-expect_error(
-  dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(type="abc"))]
-)
-
-expect_error(
-  dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(type="laspey"))]
-)
-
-expect_true(
-  is.matrix(dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(type="jevons"))])
-)
-
-expect_true(
-  nrow(dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(type="jevons"))])==1L
-)
-
-expect_true(
-  is.matrix(dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(type=c("jevons","dutot")))])
-)
-
-expect_true(
-  nrow(dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(type=c("jevons","dutot")))])==2L
-)
-
-
 # Non-connected data ------------------------------------------------------
 
 
@@ -152,33 +108,113 @@ dt2[, "product":=factor(product, labels=6:9)]
 dt <- rbind(dt1, dt2)
 
 expect_error(
-  dt[, pricelevels(p=price, r=region, n=product, q=quantity, base="1",
-            settings=list(connect=FALSE))]
+  dt[, pricelevels(p=price, r=region, n=product, q=quantity, base="1", settings=list(connect=FALSE))]
 )
 
 expect_equal(
-  dt[, pricelevels(p=price, r=region, n=product, q=quantity, base="1",
-              settings=list(connect=TRUE))][,1],
-  setNames(rep(1, length(Pq)), Pq)
+  is.na(dt[, pricelevels(p=price, r=region, n=product, q=quantity, base="1")]),
+  matrix(data=rep(c(FALSE,TRUE), c(3,4)), byrow=TRUE, ncol=7, nrow=length(Pq), dimnames=list(Pq,1:7))
 )
 
 expect_equal(
-  dt[, pricelevels(p=price, r=region, n=product, q=quantity, base="1",
-              settings=list(connect=TRUE))][,4:7],
-  matrix(data=NA_real_, ncol=4, nrow=length(Pq), dimnames=list(Pq, 4:7))
+  is.na(dt[, pricelevels(p=price, r=region, n=product, q=quantity, base="4")]),
+  matrix(data=rep(c(TRUE,FALSE), c(3,4)), byrow=TRUE, ncol=7, nrow=length(Pq), dimnames=list(Pq,1:7))
 )
 
-expect_equal(
-  dt[, pricelevels(p=price, r=region, n=product, q=quantity, base="4",
-              settings=list(connect=TRUE))][,1:3],
-  matrix(data=NA_real_, ncol=3, nrow=length(Pq), dimnames=list(Pq, 1:3))
+
+# Further output checks ---------------------------------------------------
+
+
+# one index method:
+methods <- c("jevons")
+P <- dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(method=methods))]
+expect_true(is.matrix(P))
+expect_equal(rownames(P), methods)
+expect_equal(colnames(P), levels(dt$region))
+expect_equal(nrow(P), length(methods))
+
+# several index methods:
+methods <- c("geks.jevons","bmw","jevons")
+P <- dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(method=methods))]
+expect_true(is.matrix(P))
+expect_equal(rownames(P), methods)
+expect_equal(colnames(P), levels(dt$region))
+expect_equal(nrow(P), length(methods))
+
+# several index methods but three not possible to calculate:
+methods <- c("geks.jevons","bmw","laspeyres","jevons","XXX","medgeworth")
+P <- dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(method=methods))]
+expect_true(is.matrix(P))
+expect_equal(rownames(P), setdiff(methods, c("laspeyres","XXX","medgeworth")))
+expect_equal(colnames(P), levels(dt$region))
+expect_equal(nrow(P), length(methods)-3L)
+
+# several index methods but none possible to calculate:
+methods <- c("laspeyres","XXX","medgeworth")
+P <- dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(method=methods))]
+expect_true(is.matrix(P))
+expect_equal(rownames(P), NULL)
+expect_equal(colnames(P), levels(dt$region))
+expect_equal(nrow(P), length(methods)-3L)
+
+# all unweighted index methods:
+P <- dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(method=NULL))]
+expect_true(is.matrix(P))
+expect_equal(rownames(P), sort(Punw))
+expect_equal(colnames(P), levels(dt$region))
+expect_equal(nrow(P), length(Punw))
+
+# all index methods available in package:
+P <- dt[, pricelevels(p=price, r=region, n=product, q=quantity, base="1", settings=list(method=NULL))]
+expect_true(is.matrix(P))
+expect_equal(rownames(P), list.indices())
+expect_equal(colnames(P), levels(dt$region))
+expect_equal(nrow(P), length(list.indices()))
+
+
+# Settings and inputs -----------------------------------------------------
+
+
+# example data:
+set.seed(123)
+dt <- rdata(R=3, B=1, N=4)
+
+expect_no_warning(
+  dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(method="jevons", chatty=TRUE))]
 )
 
-expect_equal(
-  dt[, pricelevels(p=price, r=region, n=product, q=quantity, base="4",
-              settings=list(connect=TRUE))][,4],
-  setNames(rep(1, length(Pq)), Pq)
+expect_warning(
+  dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(method="abc", chatty=TRUE))]
 )
+
+expect_warning(
+  dt[, pricelevels(p=price, r=region, n=product, w=, base="1", settings=list(method="medgeworth", chatty=TRUE))]
+)
+
+expect_warning(
+  dt[, pricelevels(p=price, r=region, n=product, w=, base="1", settings=list(method="laspeyres", chatty=TRUE))]
+)
+
+expect_warning(
+  dt[, pricelevels(p=price, r=region, n=product, q=, w=, base="1", settings=list(method="laspeyres", chatty=TRUE))]
+)
+
+expect_error(
+  dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(chatty="abc"))]
+)
+
+expect_error(
+  dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(plot="abc"))]
+)
+
+expect_error(
+  dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(w.pairs="abc"))]
+)
+
+expect_error(
+  dt[, pricelevels(p=price, r=region, n=product, q=quantity, base="1", settings=list(solve="abc"))]
+)
+
 
 # END
 

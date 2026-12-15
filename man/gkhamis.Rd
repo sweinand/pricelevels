@@ -5,7 +5,7 @@
 \alias{rao}
 \alias{rhajargasht}
 
-\title{Multilateral systems of equations}
+\title{Multilateral endogenous price-standardization methods}
 
 \description{
 Calculation of regional price levels using the
@@ -30,33 +30,42 @@ rhajargasht(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, settings=list())
 \arguments{
    \item{p}{A numeric vector of positive prices.}
    \item{r, n}{A character vector or factor of regional entities \code{r} and products \code{n}, respectively.}
-   \item{q, w}{A numeric vector of non-negative quantities \code{q} or expenditure share weights \code{w} (see Section 'Details'). If both \code{q} and \code{w} are provided, \code{q} will be used. Note that \code{gkhamis()} does not use weights \code{w}.}
-   \item{base}{A character specifying the base region to which all price levels are expressed. When \code{NULL}, they refer to the (unweighted) regional average.}
+   \item{q, w}{A numeric vector of non-negative quantities \code{q} or expenditure share weights \code{w}.
+   If both \code{q} and \code{w} are provided, \code{q} will be used.}
+   \item{base}{A character specifying the base region to which the price levels are expressed.
+   If \code{NULL}, they refer to the (unweighted) regional average.}
    \item{simplify}{A logical indicating whether a named vector of estimated regional price levels (\code{TRUE}) should be returned, or also the average product prices.}
    \item{settings}{A list of control settings to be used. The following settings are supported:
    \itemize{
    \item \code{chatty} : A logical specifying if warnings and info messages should be printed or not. The default is \code{getOption("pricelevels.chatty")}.
-   \item \code{connect} : A logical specifying if the data should be checked for connectedness or not. The default is \code{getOption("pricelevels.connect")} for \code{geks()} and \code{FALSE} for \code{index.pairs()}. If the data are not connected, price levels are computed within the biggest block of connected regions or the block of regions to which the \code{base} region belongs. See also \code{\link{connect}()}.
+   %\item \code{connect} : A logical specifying if the data should be checked for connectedness or not. The default is \code{getOption("pricelevels.connect")} for \code{geks()} and \code{FALSE} for \code{index.pairs()}. If the data are not connected, price levels are computed within the biggest block of connected regions or the block of regions to which the \code{base} region belongs. See also \code{\link{connect}()}.
    \item \code{plot} : A logical specifying if the calculated price levels should be plotted or not. If \code{TRUE}, the price ratios of each region are displayed as boxplots and the price levels are added as colored points. The default is \code{getOption("pricelevels.plot")}.
-   \item \code{solve} : the method used for solving the system of equations. The default for all indices is \code{iterative} for iterative solving until convergence. For \code{gkhamis()}, the analytical solution proposed by Diewert (1999) is also allowed by setting to \code{matrix}.
+   \item \code{solve} : the method used for solving the system of equations. The default for all methods is \code{iterative} for iterative solving until convergence.
+   For \code{gkhamis()}, the analytical solution proposed by Diewert (1999) is also allowed by setting to \code{matrix}.
    \item \code{tol} : the tolerance level when convergence is achieved if \code{solve="iterative"}. The default is \code{1e-9}.
    \item \code{max.iter} : the maximum number of iterations if \code{solve="iterative"}. The default is \code{99}.
    }}
 }
 
 \details{
-Before calculations start, missing values are removed from the data.
-Duplicated observations for \code{r} and \code{n} are aggregated, that is, duplicated prices \code{p} and weights \code{w} are averaged and duplicated quantities \code{q} added up.
-If there is more than one region in the data, products with prices in only one region \code{r} are removed.
-
-The weights \code{w} must represent expenditure shares defined as \eqn{w_i^r = p_i^r q_i^r / \sum_{j=1}^{N} p_j^r q_j^r}. They are internally (re-)normalized such that they add up to 1 for each region \code{r}.
+Before calculations start, the data are prepared as follows:
+\enumerate{
+  \item Missing values (\code{NA}) are removed.
+  \item The data are checked to be connected.
+  If not, they are subsetted to the block of regions to which the \code{base} region belongs or to the biggest block of connected regions if \code{base=NULL} (see also \code{\link{connect}()}).
+  \item Duplicated observations for \code{r} and \code{n} are aggregated, that is, duplicated prices \code{p} and weights \code{w} are averaged and duplicated quantities \code{q} added up.
+  \item Products with prices in only one region \code{r} are removed if the data contain more than one region.
+  \item Expenditure share weights are derived from prices \code{p} and quantities \code{q}.
+  If only weights \code{w} are provided, these are normalized such that they add up to 1 for each region \code{r}
+  It is important to note that the weights \code{w} must represent expenditure shares defined as \eqn{w_i^r = p_i^r q_i^r / \sum_{j=1}^{N} p_j^r q_j^r}.
+}
 }
 
 \section{Method}{
 The Geary-Khamis, Iklé and Rao-Hajargasht methods as well as the Rao system have in common that they set up a system of interrelated equations of international product prices and price levels, which is solved iteratively.
-It is only the definition of the international product prices and price levels that differ between the methods (see also package vignette).
+It is only the definitions of the international product prices and price levels that differ between the methods (see also package vignette).
 
-In their original form, the four methods use quantities (or weights).
+In their original form, the four methods use quantities (or expenditure share weights).
 However, Rao and Hajargasht (2016, p. 417) show that similar solutions exist for the unweighted definitions of international product prices and price levels.
 In the package, this is implemented in the functions where
 \itemize{

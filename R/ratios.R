@@ -2,37 +2,37 @@
 
 # Title:  Calculation of price ratios per product
 # Author: Sebastian Weinand
-# Date:   22 July 2025
+# Date:   14 December 2026
 
 ratios <- function(p, r, n, q=NULL, w=NULL, base=NULL, settings=list()){
 
+  # set default if missing:
+  if(missing(q)) q <- NULL
+  if(missing(w)) w <- NULL
+
   # set default settings if missing:
-  if(is.null(settings$chatty)) settings$chatty <- getOption("pricelevels.chatty")
-  if(is.null(settings$static)) settings$static <- TRUE
+  settings <- configure.settings(
 
-  # non-exported settings:
-  if(is.null(settings$check.inputs)) settings$check.inputs <- TRUE
+    s=settings,
 
-  # input checks:
-  if(settings$check.inputs){
+    # exported settings:
+    "chatty" = getOption("pricelevels.chatty"),
+    "static" = TRUE
 
-    # main inputs:
-    check.num(x=p, int=c(0.001, Inf))
-    check.char(x=r)
-    check.char(x=n)
-    check.num(x=w, null.ok=TRUE, int=c(0, Inf))
-    check.num(x=q, null.ok=TRUE, int=c(0, Inf))
-    check.char(x=base, min.len=1, max.len=1, miss.ok=TRUE, null.ok=TRUE, na.ok=FALSE)
-    check.lengths(x=r, y=n)
-    check.lengths(x=r, y=p)
-    check.lengths(x=r, y=q)
-    check.lengths(x=r, y=w)
+  )
 
-    # settings:
-    check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
-    check.log(x=settings$static, min.len=1, max.len=1, miss.ok=TRUE, na.ok=FALSE)
+  # main inputs:
+  check.num(x=p, int=c(0.001, Inf))
+  check.char(x=r)
+  check.char(x=n)
+  check.num(x=w, null.ok=TRUE, int=c(0, Inf))
+  check.num(x=q, null.ok=TRUE, int=c(0, Inf))
+  check.char(x=base, min.len=1, max.len=1, miss.ok=TRUE, null.ok=TRUE, na.ok=FALSE)
+  check.lengths(p=p, r=r, n=n, q=q, w=w)
 
-  }
+  # settings:
+  check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
+  check.log(x=settings$static, min.len=1, max.len=1, miss.ok=TRUE, na.ok=FALSE)
 
   # function for flexible setting of base region:
   set.flexible.base <- function(p, r, base){
@@ -110,7 +110,7 @@ ratios <- function(p, r, n, q=NULL, w=NULL, base=NULL, settings=list()){
 
     # any changes in base:
     if(settings$chatty && any(dt$r.y!=base, na.rm=TRUE)){
-      warning("Base region 'base' adjusted for some products -> see 'attr(x, which='base')'", call.=FALSE)
+      warning(paste0("Base region base=", base, " adjusted for some products -> see attr(x, which='base')"), call.=FALSE)
     }
 
   }

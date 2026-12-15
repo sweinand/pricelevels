@@ -2,7 +2,7 @@
 
 # Title:  Linear and nonlinear CPD regression
 # Author: Sebastian Weinand
-# Date:   20 June 2025
+# Date:   14 December 2026
 
 # CPD method:
 cpd <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, settings=list()){
@@ -12,38 +12,41 @@ cpd <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, settings=list
   if(missing(w)) w <- NULL
 
   # set default settings if missing:
-  if(is.null(settings$chatty)) settings$chatty <- getOption("pricelevels.chatty")
-  if(is.null(settings$connect)) settings$connect <- getOption("pricelevels.connect")
-  if(is.null(settings$plot)) settings$plot <- getOption("pricelevels.plot")
-  if(is.null(settings$norm.weights)) settings$norm.weights <- TRUE
+  settings <- configure.settings(
 
-  # non-exported settings:
-  if(is.null(settings$check.inputs)) settings$check.inputs <- TRUE
-  if(is.null(settings$missings)) settings$missings <- TRUE
-  if(is.null(settings$prods)) settings$prods <- TRUE
-  if(is.null(settings$duplicates)) settings$duplicates <- TRUE
+    s=settings,
 
-  # input checks:
-  if(settings$check.inputs){
+    # exported settings:
+    "chatty" = getOption("pricelevels.chatty"),
+    "plot" = getOption("pricelevels.plot"),
+    "norm.weights" = getSetting("nlcpd.norm.weights"),
 
-    # main inputs:
-    check.num(x=p, int=c(0.001, Inf))
-    check.char(x=r)
-    check.char(x=n)
-    check.num(x=w, null.ok=TRUE, int=c(0, Inf))
-    check.num(x=q, null.ok=TRUE, int=c(0, Inf))
-    check.char(x=base, miss.ok=TRUE, min.len=1, max.len=1, null.ok=TRUE, na.ok=FALSE)
-    check.log(x=simplify, miss.ok=TRUE, min.len=1, max.len=1, na.ok=FALSE)
-    check.lengths(x=r, y=n)
-    check.lengths(x=r, y=p)
-    check.lengths(x=r, y=w)
-    check.lengths(x=r, y=q)
+    # non-exported/hidden settings:
+    "warn" = settings$warn,
+    "connect" = TRUE,
+    "missings" = TRUE,
+    "prods" = TRUE,
+    "duplicates" = TRUE
 
-    # settings:
-    check.log(x=settings$connect, min.len=1, max.len=1, na.ok=FALSE)
-    check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
+  )
 
-  }
+  # check inputs:
+  check.num(x=p, int=c(0.001, Inf))
+  check.char(x=r)
+  check.char(x=n)
+  check.num(x=w, null.ok=TRUE, int=c(0, Inf))
+  check.num(x=q, null.ok=TRUE, int=c(0, Inf))
+  check.char(x=base, miss.ok=TRUE, min.len=1, max.len=1, null.ok=TRUE, na.ok=FALSE)
+  check.log(x=simplify, miss.ok=TRUE, min.len=1, max.len=1, na.ok=FALSE)
+  check.lengths(p=p, r=r, n=n, q=q, w=w)
+
+  # check settings:
+  check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
+  check.log(x=settings$plot, min.len=1, max.len=1, na.ok=FALSE)
+  check.log(x=settings$norm.weights, min.len=1, max.len=1, na.ok=FALSE)
+
+  # warn if unexpected settings are provided:
+  warn.settings(s=settings, warn=settings$warn)
 
   # initialize data:
   pdata <- arrange(p=p, r=r, n=n, q=q, w=w, base=base, settings=settings)
@@ -53,26 +56,26 @@ cpd <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, settings=list
   if(!is.null(base)) pdata[, "r" := stats::relevel(x=r, ref=base)]
 
   # change coefficient names:
-  setnames(x=pdata, old=c("r","n"), new=c("lnP","pi"))
+  setnames(x=pdata, old=c("r","n"), new=c("lnP","lnv"))
 
   # CPD regression formula:
-  cpd_mod <- log(p) ~ pi + lnP - 1
+  cpd_mod <- log(p) ~ lnv + lnP - 1
 
   # CASE: one product, multiple regions:
-  if(nlevels(pdata$pi) <= 1){
+  if(nlevels(pdata$lnv)<=1L){
 
     # update formula:
-    cpd_mod <- stats::update.formula(old = cpd_mod, new = . ~ lnP + 1)
+    cpd_mod <- stats::update.formula(old=cpd_mod, new=. ~ lnP + 1)
     # include intercept to express regional price levels
     # relative to base level
 
   }
 
   # CASE: one region, one or multiple products:
-  if(nlevels(pdata$lnP) <= 1){
+  if(nlevels(pdata$lnP)<=1L){
 
     # update formula:
-    cpd_mod <- stats::update.formula(old = cpd_mod, new = . ~ 0)
+    cpd_mod <- stats::update.formula(old=cpd_mod, new=. ~ 0)
     # no regional comparison of prices possible in this case
     # -> empty model definition
 
@@ -122,7 +125,7 @@ cpd <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, settings=list
   if(settings$plot){
 
     # compute price ratios:
-    setnames(x=pdata, old=c("lnP","pi"), new=c("r","n"))
+    setnames(x=pdata, old=c("lnP","lnv"), new=c("r","n"))
     pdata[, "ratio":=ratios(p=p, r=r, n=n, q=q, w=w, base=base, settings=list(chatty=FALSE, static=TRUE))]
     pdata[, "region":=factor(r, levels=r.lvl)]
     plot.pricelevels(data=pdata, P=out)
@@ -134,7 +137,7 @@ cpd <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, settings=list
 
     # keep lm-object:
     out <- cpd_reg_out
-    names(out$coefficients) <- gsub("^(pi|lnP)", "\\1.", names(out$coefficients))
+    names(out$coefficients) <- gsub("^(lnv|lnP)", "\\1.", names(out$coefficients))
 
   }
 
@@ -156,9 +159,9 @@ nlcpd_self_start <- function(p, r, n, w, w.delta, base=NULL, strategy="s1"){
 
   if(strategy == "s1"){
 
-    lnpi <- dt[, stats::weighted.mean(log(p), w), by="n"]
-    lnpi <- stats::setNames(lnpi$V1, lnpi$n)
-    lnpi <- lnpi[match(n.lev, names(lnpi))]
+    lnv <- dt[, stats::weighted.mean(log(p), w), by="n"]
+    lnv <- stats::setNames(lnv$V1, lnv$n)
+    lnv <- lnv[match(n.lev, names(lnv))]
     lnP <- dt[, stats::weighted.mean(log(p), w), by="r"]
     lnP <- stats::setNames(lnP$V1, lnP$r)
     lnP <- lnP[match(r.lev, names(lnP))]
@@ -167,7 +170,7 @@ nlcpd_self_start <- function(p, r, n, w, w.delta, base=NULL, strategy="s1"){
     }else{
       lnP <- lnP-lnP[names(lnP)==base] # nlcpd() relevels according to base, hence base is first position
     }
-    delta <- stats::setNames(rep(1, length(lnpi)), n.lev)
+    delta <- stats::setNames(rep(1, length(lnv)), n.lev)
 
   }
 
@@ -176,12 +179,12 @@ nlcpd_self_start <- function(p, r, n, w, w.delta, base=NULL, strategy="s1"){
     mod.cpd <- dt[, cpd(p=p, r=r, n=n, w=w, base=base, simplify=FALSE)]
     beta.cpd <- stats::dummy.coef(mod.cpd)
     lnP <- beta.cpd$lnP
-    lnpi <- beta.cpd$pi
+    lnv <- beta.cpd$lnv
     # if only one product:
-    if(is.null(lnpi)) lnpi <- stats::setNames(beta.cpd[["(Intercept)"]], n.lev)
+    if(is.null(lnv)) lnv <- stats::setNames(beta.cpd[["(Intercept)"]], n.lev)
 
     if(strategy == "s2"){
-      delta <- stats::setNames(rep(1, length(lnpi)), n.lev)
+      delta <- stats::setNames(rep(1, length(lnv)), n.lev)
     }
 
     if(strategy == "s3"){
@@ -189,8 +192,8 @@ nlcpd_self_start <- function(p, r, n, w, w.delta, base=NULL, strategy="s1"){
       d <- w_delta <- NULL
 
       dt$lnP <- lnP[match(dt$r, names(lnP))]
-      dt$lnpi <- lnpi[match(dt$n, names(lnpi))]
-      dt.delta <- dt[ , list("d"=sum(lnP*(log(p)-lnpi)/sum(lnP^2)), "w_delta"=w_delta[1]), by="n"]
+      dt$lnv <- lnv[match(dt$n, names(lnv))]
+      dt.delta <- dt[ , list("d"=sum(lnP*(log(p)-lnv)/sum(lnP^2)), "w_delta"=w_delta[1]), by="n"]
       delta <- stats::setNames(dt.delta[, d/sum(d*w_delta)], dt.delta$n)
       delta <- delta[match(n.lev, names(delta))]
 
@@ -207,7 +210,7 @@ nlcpd_self_start <- function(p, r, n, w, w.delta, base=NULL, strategy="s1"){
   delta <- delta[-1]
 
   # return parameter start values:
-  res <- list("lnP"=lnP, "pi"=lnpi, "delta"=delta)
+  res <- list("lnP"=lnP, "lnv"=lnv, "delta"=delta)
   return(res)
 
 }
@@ -227,7 +230,7 @@ nlcpd_set_start <- function(x, r, n, base=NULL){
 
   # set order and names of start parameters:
   par.order <- c(
-    paste0("pi.", levels(n)),
+    paste0("lnv.", levels(n)),
     paste0("lnP.", if(is.null(base)){levels(r)[-nlevels(r)]}else{levels(r)[-1]}),
     if(nlevels(n)>1) paste0("delta.", levels(n)[-1]))
   # order important if use.jac=TRUE!
@@ -235,7 +238,7 @@ nlcpd_set_start <- function(x, r, n, base=NULL){
   # match start parameters to expected ones:
   x <- x[match(x=par.order, table=names(x))]
   if(any(is.na(x))){
-    stop("Non-valid input for 'par' -> not all required parameters provided")
+    stop("Non-valid input for par -> not all required parameters provided")
   }
 
   # return output:
@@ -256,7 +259,7 @@ nlcpd_optimize <- function(par, n, r, w=NULL, w.delta, base=NULL){
 
   # split start values by parameter:
   lnP <- par[grepl("^lnP\\.", names(par))]
-  pi <- par[grepl("^pi\\.", names(par))]
+  lnv <- par[grepl("^lnv\\.", names(par))]
   delta <- par[grepl("^delta\\.", names(par))]
 
   # set base region:
@@ -266,7 +269,7 @@ nlcpd_optimize <- function(par, n, r, w=NULL, w.delta, base=NULL){
   names(lnP) <- gsub("^lnP\\.", "", names(lnP))
   lnP.base <- setdiff(levels(dt$r), names(lnP))
   if(!is.null(base) && lnP.base!=base){
-    stop("Base region in 'base' does not match 'start$lnP'.")
+    stop(paste0("Base region base=", base, " not found in start$lnP"), call.=FALSE)
   }
 
   # compute base region's price level according to normalization:
@@ -283,14 +286,14 @@ nlcpd_optimize <- function(par, n, r, w=NULL, w.delta, base=NULL){
   delta <- stats::setNames(c((1-sum(w.delta[-1]*delta))/w.delta[1], delta), c(delta.base, names(delta)))
 
   # adjust parameter names for matching:
-  names(pi) <- gsub("^pi\\.", "", names(pi))
+  names(lnv) <- gsub("^lnv\\.", "", names(lnv))
 
   # add parameter values:
   dt$lnP <- lnP[match(dt$r, names(lnP))]
-  dt$pi <- pi[match(dt$n, names(pi))]
+  dt$lnv <- lnv[match(dt$n, names(lnv))]
   dt$delta <- delta[match(dt$n, names(delta))]
 
-  return(dt[, pi + delta*lnP])
+  return(dt[, lnv+delta*lnP])
 
 }
 
@@ -310,7 +313,7 @@ nlcpd_jacobi <- function(par, n, r, w=NULL, w.delta, base=NULL){
 
   # split start values by parameter:
   lnP <- par[grepl("^lnP\\.", names(par))]
-  pi <- par[grepl("^pi\\.", names(par))]
+  lnv <- par[grepl("^lnv\\.", names(par))]
   delta <- par[grepl("^delta\\.", names(par))]
 
   # set base region:
@@ -320,7 +323,7 @@ nlcpd_jacobi <- function(par, n, r, w=NULL, w.delta, base=NULL){
   names(lnP) <- gsub("^lnP\\.", "", names(lnP))
   lnP.base <- setdiff(levels(dt$r), names(lnP))
   if(!is.null(base) && lnP.base!=base){
-    stop("Base region in 'base' does not match 'start$lnP'.")
+    stop(paste0("Base region base=", base, " not found in start$lnP"), call.=FALSE)
   }
 
   # compute base region's price level according to normalization:
@@ -337,20 +340,20 @@ nlcpd_jacobi <- function(par, n, r, w=NULL, w.delta, base=NULL){
   delta <- stats::setNames(c((1-sum(w.delta[-1]*delta))/w.delta[1], delta), c(delta.base, names(delta)))
 
   # adjust parameter names for matching:
-  names(pi) <- gsub("^pi\\.", "", names(pi))
+  names(lnv) <- gsub("^lnv\\.", "", names(lnv))
 
   # add parameter values:
   dt$lnP <- lnP[match(dt$r, names(lnP))]
-  dt$pi <- pi[match(dt$n, names(pi))]
+  dt$lnv <- lnv[match(dt$n, names(lnv))]
   dt$delta <- delta[match(dt$n, names(delta))]
 
-  # (A) jacobian of pi:
+  # (A) jacobian of lnv:
   if(N>1){
-    A <- stats::model.matrix(~n-1, data=dt, xlev=list("n"=names(pi)))
+    A <- stats::model.matrix(~n-1, data=dt, xlev=list("n"=names(lnv)))
   }else{
     A <- matrix(data=1, nrow=nrow(dt), ncol=1)
   }
-  colnames(A) <- paste0("pi.", names(pi))
+  colnames(A) <- paste0("lnv.", names(lnv))
 
   # (B) jacobian of lnP:
   if(is.null(base)) contr.lnP <- "contr.sum" else contr.lnP <- "contr.treatment"
@@ -392,44 +395,47 @@ nlcpd <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, settings=li
   if(missing(w)) w <- NULL
 
   # set default settings if missing:
-  if(is.null(settings$chatty)) settings$chatty <- getOption("pricelevels.chatty")
-  if(is.null(settings$connect)) settings$connect <- getOption("pricelevels.connect")
-  if(is.null(settings$plot)) settings$plot <- getOption("pricelevels.plot")
-  if(is.null(settings$norm.weights)) settings$norm.weights <- TRUE
-  if(is.null(settings$use.jac)) settings$use.jac <- FALSE
-  if(is.null(settings$self.start)) settings$self.start <- "s1"
-  if(is.null(settings$w.delta)) settings$w.delta <- NULL
+  settings <- configure.settings(
 
-  # non-exported settings:
-  if(is.null(settings$check.inputs)) settings$check.inputs <- TRUE
-  if(is.null(settings$missings)) settings$missings <- TRUE
-  if(is.null(settings$prods)) settings$prods <- TRUE
-  if(is.null(settings$duplicates)) settings$duplicates <- TRUE
+    s=settings,
 
-  # input checks:
-  if(settings$check.inputs){
+    # exported settings:
+    "chatty" = getOption("pricelevels.chatty"),
+    "plot" = getOption("pricelevels.plot"),
+    "norm.weights" = getSetting("nlcpd.norm.weights"),
+    "use.jac" = getSetting("nlcpd.use.jac"),
+    "self.start" = getSetting("nlcpd.self.start"),
+    "w.delta" = getSetting("nlcpd.w.delta"),
 
-    # main inputs:
-    check.num(x=p, int=c(0.001, Inf))
-    check.char(x=r)
-    check.char(x=n)
-    check.num(x=w, null.ok=TRUE, int=c(0, Inf))
-    check.num(x=q, null.ok=TRUE, int=c(0, Inf))
-    check.char(x=base, min.len=1, max.len=1, miss.ok=TRUE, null.ok=TRUE, na.ok=FALSE)
-    check.log(x=simplify, min.len=1, max.len=1, miss.ok=TRUE, na.ok=FALSE)
-    check.lengths(x=r, y=n)
-    check.lengths(x=r, y=p)
-    check.lengths(x=r, y=w)
-    check.lengths(x=r, y=q)
+    # non-exported/hidden settings:
+    "warn" = settings$warn,
+    "connect" = TRUE,
+    "missings" = TRUE,
+    "prods" = TRUE,
+    "duplicates" = TRUE
 
-    # settings:
-    check.log(x=settings$connect, min.len=1, max.len=1, na.ok=FALSE)
-    check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
-    check.log(x=settings$use.jac, min.len=1, max.len=1, na.ok=FALSE)
-    check.char(x=settings$self.start, min.len=1, max.len=1, na.ok=FALSE)
-    # settings$w.delta is checked later
+  )
 
-  }
+  # check inputs:
+  check.num(x=p, int=c(0.001, Inf))
+  check.char(x=r)
+  check.char(x=n)
+  check.num(x=w, null.ok=TRUE, int=c(0, Inf))
+  check.num(x=q, null.ok=TRUE, int=c(0, Inf))
+  check.char(x=base, min.len=1, max.len=1, miss.ok=TRUE, null.ok=TRUE, na.ok=FALSE)
+  check.log(x=simplify, min.len=1, max.len=1, miss.ok=TRUE, na.ok=FALSE)
+  check.lengths(p=p, r=r, n=n, q=q, w=w)
+
+  # settings:
+  check.log(x=settings$chatty, min.len=1, max.len=1, na.ok=FALSE)
+  check.log(x=settings$plot, min.len=1, max.len=1, na.ok=FALSE)
+  check.log(x=settings$norm.weights, min.len=1, max.len=1, na.ok=FALSE)
+  check.log(x=settings$use.jac, min.len=1, max.len=1, na.ok=FALSE)
+  check.char(x=settings$self.start, min.len=1, max.len=1, na.ok=FALSE)
+  check.num(x=settings$w.delta, min.len=1, max.len=Inf, null.ok=TRUE, na.ok=FALSE)
+
+  # warn if unexpected settings are provided:
+  warn.settings(s=settings, warn=settings$warn)
 
   # overwrite defaults by ellipsis elements:
   defaults <- formals(minpack.lm::nls.lm)
@@ -485,12 +491,14 @@ nlcpd <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, settings=li
 
     # delta weights:
     w.delta <- settings$w.delta[match(x=levels(pdata$n), table=names(settings$w.delta))]
-    if(any(is.na(w.delta)) && settings$chatty){
-      warning("Not all values in 'settings$w.delta' matched to 'levels(n)' -> reset to 'settings$w.delta=NULL'")
+    if(any(is.na(w.delta))){
       w.delta <- NULL
+      if(settings$chatty){
+        warning("Not all levels(n) present in settings$w.delta -> reset to settings$w.delta=NULL", call.=FALSE)
+      }
     }
     if(is.null(w.delta)) w.delta <- pdata[, tapply(X=w, INDEX=n, FUN=mean)]
-    w.delta <- w.delta/sum(w.delta) # normalisation of weights
+    w.delta <- w.delta/sum(w.delta) # normalization of weights
 
     # parameter start values:
     if(is.null(defaults$par)){
@@ -509,7 +517,7 @@ nlcpd <- function(p, r, n, q=NULL, w=NULL, base=NULL, simplify=TRUE, settings=li
       defaults$lower[is.na(defaults$lower)] <- -Inf
     }
 
-    # match ordering of lower bounds to start parameters:
+    # match ordering of upper bounds to start parameters:
     if(!is.null(defaults$upper)){
       defaults$upper <- defaults$upper[match(x=names(par.start), table=names(defaults$upper))]
       # if(any(is.na(defaults$upper)) & settings$chatty) warning("No upper bounds used for some parameters")

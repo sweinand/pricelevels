@@ -151,8 +151,57 @@ expect_equal(
 )
 
 
+# Non-connected data ------------------------------------------------------
+
+
+# example data:
+set.seed(123)
+dt1 <- pricelevels::rdata(R=3, B=1, N=5)
+dt2 <- pricelevels::rdata(R=4, B=1, N=4)
+dt2[, "region":=factor(region, labels=4:7)]
+dt2[, "product":=factor(product, labels=6:9)]
+dt <- rbind(dt1, dt2)
+
+expect_equal(
+  is.na(dt[, gkhamis(p=price, r=region, n=product, q=quantity, base=NULL)]),
+  setNames(rep(c(TRUE,FALSE), c(3,4)), 1:7)
+)
+
+expect_equal(
+  is.na(dt[, gkhamis(p=price, r=region, n=product, q=quantity, base="1")]),
+  setNames(rep(c(FALSE,TRUE), c(3,4)), 1:7)
+)
+
+expect_equal(
+  is.na(dt[, gkhamis(p=price, r=region, n=product, q=quantity, base="4")]),
+  setNames(rep(c(TRUE,FALSE), c(3,4)), 1:7)
+)
+
+expect_equal(
+  is.na(dt[, gkhamis(p=price, r=region, n=product, q=quantity, base=NULL,
+                     settings=list(solve="matrix"))]),
+  setNames(rep(c(TRUE,FALSE), c(3,4)), 1:7)
+)
+
+expect_equal(
+  is.na(dt[, gkhamis(p=price, r=region, n=product, q=quantity, base="1",
+                     settings=list(solve="matrix"))]),
+  setNames(rep(c(FALSE,TRUE), c(3,4)), 1:7)
+)
+
+expect_equal(
+  is.na(dt[, gkhamis(p=price, r=region, n=product, q=quantity, base="4",
+                     settings=list(solve="matrix"))]),
+  setNames(rep(c(TRUE,FALSE), c(3,4)), 1:7)
+)
+
+
 # Settings ----------------------------------------------------------------
 
+
+# example data:
+set.seed(123)
+dt <- rdata(R=3, B=1, N=4)
 
 # missing quantities:
 expect_no_error(
@@ -182,66 +231,6 @@ expect_error(
 # solve-method not allowed:
 expect_error(
   dt[, ikle(p=price, q=quantity, r=region, n=product, settings=list(solve="matrix"))]
-)
-
-
-# Non-connected data ------------------------------------------------------
-
-
-# example data:
-set.seed(123)
-dt1 <- pricelevels::rdata(R=3, B=1, N=5)
-dt2 <- pricelevels::rdata(R=4, B=1, N=4)
-dt2[, "region":=factor(region, labels=4:7)]
-dt2[, "product":=factor(product, labels=6:9)]
-dt <- rbind(dt1, dt2)
-
-expect_equal(
-  dt[, gkhamis(p=price, r=region, n=product, q=quantity, base="1",
-           settings=list( connect=TRUE))][1],
-  c("1"=1)
-)
-
-expect_equal(
-  dt[, gkhamis(p=price, r=region, n=product, q=quantity, base="1",
-           settings=list(connect=TRUE))][4:7],
-  setNames(rep(NA_real_, 4), 4:7)
-)
-
-expect_equal(
-  dt[, gkhamis(p=price, r=region, n=product, q=quantity, base="4",
-           settings=list(connect=TRUE))][1:3],
-  setNames(rep(NA_real_, 3), 1:3)
-)
-
-expect_equal(
-  dt[, gkhamis(p=price, r=region, n=product, q=quantity, base="4",
-           settings=list(connect=TRUE))][4],
-  c("4"=1)
-)
-
-expect_equal(
-  dt[, gkhamis(p=price, r=region, n=product, q=quantity, base="1",
-             settings=list(connect=TRUE, solve="matrix"))][1],
-  c("1"=1)
-)
-
-expect_equal(
-  dt[, gkhamis(p=price, r=region, n=product, q=quantity, base="1",
-             settings=list(connect=TRUE, solve="matrix"))][4:7],
-  setNames(rep(NA_real_, 4), 4:7)
-)
-
-expect_equal(
-  dt[, gkhamis(p=price, r=region, n=product, q=quantity, base="4",
-             settings=list(connect=TRUE, solve="matrix"))][1:3],
-  setNames(rep(NA_real_, 3), 1:3)
-)
-
-expect_equal(
-  dt[, gkhamis(p=price, r=region, n=product, q=quantity, base="4",
-             settings=list(connect=TRUE, solve="matrix"))][4],
-  c("4"=1)
 )
 
 

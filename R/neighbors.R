@@ -2,7 +2,7 @@
 
 # Title:  Price data characteristics
 # Author: Sebastian Weinand
-# Date:   22 July 2025
+# Date:   9 December 2026
 
 # flag if data is connected:
 is.connected <- function(r, n){
@@ -10,7 +10,7 @@ is.connected <- function(r, n){
   # input checks:
   check.char(x=r, min.len=0)
   check.char(x=n, min.len=0)
-  check.lengths(x=r, y=n)
+  check.lengths(r=r, n=n)
 
   # coerce input vectors to character:
   r <- as.character(r)
@@ -61,7 +61,7 @@ neighbors <- function(r, n, simplify=FALSE){
   check.char(x=r, min.len=0)
   check.char(x=n, min.len=0)
   check.log(x=simplify, min.len=1, max.len=1, miss.ok=TRUE, na.ok=FALSE)
-  check.lengths(x=r, y=n)
+  check.lengths(r=r, n=n)
 
   # coerce input vectors to character:
   r <- as.character(r)
@@ -173,7 +173,7 @@ pairs <- function(r, n){
   # input checks:
   check.char(x=r, min.len=0)
   check.char(x=n, min.len=0)
-  check.lengths(x=r, y=n)
+  check.lengths(r=r, n=n)
 
   # coerce input vectors to character:
   r <- as.character(r)
@@ -206,7 +206,7 @@ gaps <- function(r, n, relative=TRUE){
   check.char(x=r, min.len=0)
   check.char(x=n, min.len=0)
   check.log(x=relative, min.len=1, max.len=1, miss.ok=TRUE, na.ok=FALSE)
-  check.lengths(x=r, y=n)
+  check.lengths(r=r, n=n)
 
   # coerce input vectors to character:
   r <- as.character(r)
@@ -243,7 +243,7 @@ properties <- function(r, n){
   # input checks:
   check.char(x=r, min.len=0)
   check.char(x=n, min.len=0)
-  check.lengths(x=r, y=n)
+  check.lengths(r=r, n=n)
 
   # coerce input vectors to character:
   dt <- data.table("r"=as.character(r), "n"=as.character(n))

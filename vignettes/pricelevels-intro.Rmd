@@ -24,61 +24,78 @@ knitr::opts_chunk$set(
 ```
 
 <br/><br/>
-The `pricelevels`-package provides index number methods for price comparisons within or between countries. As price comparisons over time usually rely on the same index number methods, the package has been denoted more generally as `pricelevels`, though its primary focus is on spatial price comparisons. Currently, the following index number methods (or price indices) are implemented.
+The `pricelevels`-package provides index number methods for price comparisons within or between countries. Currently, the following index number methods (or price indices) are implemented.
 
 1. **Bilateral price indices**:
-    - Elementary (unweighted) indices:
+    - Unweighted indices:
       * Jevons: `jevons()`
       * Dutot: `dutot()`
       * Carli: `carli()`
       * Harmonic: `harmonic()`
       * BMW: `bmw()`
       * CSWD: `cswd()`
-    - Unit value related indices:
-      * Unit value index: `uvalue()`
+    - Exogenous price-standardization (or unit value) indices:
+      * Unit value: `uvalue()`
       * Banerjee: `banerjee()`
       * Davies: `davies()`
       * Lehr: `lehr()`
-    - Quantity or expenditure share weighted indices:
-      * (Geometric) Laspeyres: `laspeyres()` and `geolaspeyres()`
-      * (Geometric) Paasche: `paasche()` and `geopaasche()`
+    - Quantity- and expenditure-share-weighted indices:
+      * (Geometric) Laspeyres: `laspeyres()` and `geo.laspeyres()`
+      * (Geometric) Paasche: `paasche()` and `geo.paasche()`
       * Fisher: `fisher()`
       * Törnqvist: `toernqvist()`
-      * (Geometric) Walsh: `walsh()` and `geowalsh()`
+      * (Geometric) Walsh: `walsh()` and `geo.walsh()`
       * Theil: `theil()`
       * Marshall-Edgeworth: `medgeworth()`
       * Palgrave: `palgrave()`
       * Sato-Vartia: `svartia()`
       * Drobisch: `drobisch()`
       * Lowe: `lowe()`
-      * (Geometric) Young: `young()` and `geoyoung()`
+      * (Geometric) Young: `young()` and `geo.young()`
 2. **Multilateral price indices**: 
-    - (Nonlinear) CPD method: `cpd()` and `nlcpd()`
-    - GEKS method: `geks()`
-    - Multilateral systems of equations:
+    - Exogenous price-standardization methods:
+      * Augmented Lehr: `aug.lehr()`
+      * Augmented Banerjee: `aug.banerjee()`
+      * Gerardi: `gerardi()`
+    - Endogenous price-standardization methods:
       * Geary-Khamis: `gkhamis()`
       * Iklé: `ikle()`
       * Rao system: `rao()`
-      * Rao-Hajargasht: `rhajargasht()`
-    - Gerardi index: `gerardi()`  
+      * Rao-Hajargasht: `rhajargasht()` 
+    - CPD and NLCPD methods: `cpd()` and `nlcpd()`
+    - GEKS method: `geks()`
 
-Moreover, the package offers functions for sampling and characterizing price data. This vignette highlights the main package features. It contains four sections. The first is on price data, the second on bilateral indices, and the third on multilateral indices. The last section section is on some further package features.
+Moreover, the package offers functions for sampling and characterizing price data.
+To some extent, it can also be used for price comparisons over time, which usually rely on the same index number methods.
+However, the chaining (or splicing) of the resulting temporal price indices is not supported by the `pricelevels`-package. 
 
-The `pricelevels`-functions are designed based on `R`'s [`data.table`](https://CRAN.R-project.org/package=data.table)-package.
+The `pricelevels`-package uses two global options.
+The `chatty`-option specifies whether package-specific messages and warnings should be provided to the user or not.
+The `plot`-option defines if price ratios and levels should be plotted by the index number methods used, in addition to their usual output.
+The package is designed based on `R`'s [`data.table`](https://CRAN.R-project.org/package=data.table)-package.
 ```{r setup, warning=FALSE, message=FALSE}
-library(pricelevels) # load package
-library(data.table) # load data.table-package
+library(pricelevels)
+options("pricelevels.chatty"=TRUE) 
+options("pricelevels.plot"=FALSE)
+
+library(data.table) # recommended use
 ```
+
+This vignette highlights the main features of the `pricelevels`-package.
+It contains four sections. 
+The first is on price data, the second on bilateral indices, and the third on multilateral indices. 
+The last section section is on some further package features.
+
 
 # Price data
 
 Data for spatial price comparisons usually have three dimensions:
 
 * the *region* $(r=1,\ldots,R)$, which can be a country, city, or any other regional entity,
-* the *basic heading* $(b=1,\ldots,B)$, which is a group of similar products for which expenditure weights, $w_{b}$ or $w_{b}^{r}$, are available,
-* and the *individual product* $(n=1,\ldots,N_b)$, for which prices $p_{bn}^r$ are recorded.
+* the *basic heading* $(b=1,\ldots,B)$, which is a group of similar products for which expenditure share weights, $w_{b}$ or $w_{b}^{r}$, are available,
+* and the *individual product* $(i=1,\ldots,N_b)$, for which prices $p_{bi}^r$ are recorded.
 
-For transaction and supermarket scanner data, purchased quantities $q_{bn}^r$ of the individual products are often available.
+For transaction and supermarket scanner data, the purchased quantities $q_{bi}^r$ of the individual products are also available.
 
 Having such detailed data can pose some additional challenges. Not every individual product might be available in each region. Hence, there are gaps in the data. In the worst case these gaps can result in *non-connected* price data [@WorldBank2013 p. 98], where price level comparisons of all regions are no longer possible.
 
@@ -88,7 +105,7 @@ The `pricelevels`-package offers various functions to characterize price data an
 
 ### Connected price data
 
-Suppose we have prices for 5 products (all belonging to the same basic heading) in 4 regions. These data are stored in the data.table `dt`. Transforming `dt` into a price matrix (rows: products; columns: regions) shows that the data exhibit `gaps()` as products `4` and `5` are not priced in regions `c` and `d`, respectively.
+Suppose we have prices for 5 products (all belonging to the same basic heading) in 4 regions. These data are stored in the data.table `dt`. Transforming `dt` into a price matrix (rows: products; columns: regions) shows that the data exhibit `gaps()` as no prices are recorded for products `4` and `5` in regions `c` and `d`.
 ```{r}
 # example price data with gaps:
 dt <- data.table(
@@ -110,7 +127,7 @@ dt[, properties(r=r, n=n)] # one group of regions
 
 ### Non-connected price data
 
-Let's assume now that prices for products `1`, `2`, and `3` are no longer available in regions `a` and `b` (for example because these products are not sold there anymore). This situation is captured in data.table `dt2`. In total, the price data still include 4 regions and 5 products. However, the price matrix reveals that the pattern of gaps changed. 
+Let's assume now that prices for products `1`, `2`, and `3` are no longer available in regions `a` and `b` (for example because these products are not sold there anymore). This situation is captured in the data.table `dt2`. In total, the price data still include 4 regions and 5 products. However, the price matrix reveals that the pattern of gaps changed. 
 ```{r}
 # non-connected example price data:
 dt2 <- dt[!(n%in%1:3 & r%in%c("a","b")),]
@@ -128,7 +145,7 @@ dt2[, properties(r=r, n=n)] # two groups of regions
 ```
 The fact that the data set `dt2` is not connected does not mean that no price comparison is possible. It only means that a price comparison of *all* regions cannot be done. The function output of `properties()` shows that separate price comparisons within each block of regions could be done. However, it is clear that a comparison of the price levels between the two blocks is still not possible. To follow this approach, the regions in `dt2` can be classified into blocks of connected regions using the function `neighbors()`. Otherwise, if one wants to carry out the price comparison only for the biggest block of connected regions, `dt2` can be connected using the function `connect()`, as shown below.
 ```{r}
-# group regions into groups of connected regions:
+# divide regions into groups of connected regions:
 dt2[, "block" := neighbors(r=r, n=n, simplify=TRUE)]
 dt2[, is.connected(r=r, n=n), by="block"]
 
@@ -160,7 +177,7 @@ dt[, tapply(X=p, INDEX=list(n,r), FUN=mean)]
 
 ### Data gaps
 
-It is clear that the price data `dt` are connected. However, to get more realistic data, we have to introduce gaps. This can be done randomly as well. If there are only few gaps, the likelihood to end up with non-connected price data is relatively low. However, with more gaps, it can happen that the resulting price data are no longer connected. To overcome this issue, the function `rgaps()` introduces gaps into an existing (complete) data set while ensuring that the data stay connected. In the following, we introduce approx. 20% gaps into the price data `dt`.
+It is clear that the price data `dt` are connected. However, to get more realistic data, we have to introduce gaps. This can be done randomly as well. If there are only few gaps, the likelihood to end up with non-connected price data is relatively low. However, with more gaps, it can happen that the resulting price data are no longer connected. To overcome this issue, the function `rgaps()` introduces gaps into an existing complete data set while ensuring that the data stay connected. Below, we introduce approx. 20% gaps into the price data `dt`.
 ```{r}
 # introduce gaps:
 set.seed(1)
@@ -169,7 +186,7 @@ dt.gaps <- dt[!rgaps(r=r, n=n, amount=0.2), ]
 # price matrix:
 dt.gaps[, tapply(X=p, INDEX=list(n,r), FUN=mean)]
 ```
-From the price matrix, we see that there is no price for product `1` in region `1`. The `rgaps()`-function also allows to exclude specific regions and/or products from the sampling of gaps. If we want, for example, that there are generally no gaps in region `1`, we can implement this as follows:
+From the price matrix, we see that there is no price for product `1` in region `1`. The `rgaps()`-function also allows to exclude specific regions and/or products from the sampling of gaps. For example, if there should generally be no gaps in region `1`, we can implement this as follows:
 ```{r}
 # introduce gaps but not for region 1:
 set.seed(1)
@@ -180,7 +197,7 @@ dt.gaps[, tapply(X=p, INDEX=list(n,r), FUN=mean)]
 ```
 We see from the price matrix that no price is missing in region `1`.
 
-If the gaps should occur with a higher likelihood for specific regions and/or products, this can be defined as well. The `prob`-argument in `rgaps()` allows to specify for each observation the (relative) likelihood that gaps occur at this position in the data. In the following example, gaps will occur more often for products `4` and `5`.
+If the gaps should occur with a higher likelihood for specific regions and/or products, this can be defined as well. The `prob`-argument in `rgaps()` allows to specify for each observation the (relative) likelihood that gaps occur at this position in the data. In the following example, the probability for gaps increases with the product identifier (i.e., gaps should occur more often for product `5` than for product `1`).
 ```{r}
 # introduce gaps with probability:
 set.seed(1)
@@ -190,13 +207,13 @@ dt.gaps <- dt[!rgaps(r=r, n=n, amount=0.2, prob=as.integer(n)^2), ]
 dt.gaps[, tapply(X=p, INDEX=list(n,r), FUN=mean)]
 ```
 
-### Expenditure weights
+### Expenditure share weights
 
-The price data in `dt` represent the data that statistical offices usually collect as quantities or weights on individual products are not available. However, transaction data often include purchased quantities while data at the basic heading level exhibit expenditure weights as an indication of the relative importance for household consumption.
+The price data in `dt` represent the data that statistical offices usually collect as quantities or weights on individual products are not available. However, transaction data often include purchased quantities while data at the basic heading level exhibit expenditure share weights as an indication of the relative importance for household consumption.
 
-As the purchased quantities can be expected to heavily depend on the prices of products, there is no stand-alone function for the sampling of random quantities. However, random expenditure weights for basic headings can be added to some data set using the function `rweights()`. These weights can be the same for each basic heading in each region, differ across basic headings but are the same for each region, or differ across basic headings and regions. This is shown below, where we sample the weights for the individual products (and not basic headings):
+As the purchased quantities can be expected to heavily depend on the prices of products, there is no stand-alone function for the sampling of random quantities. However, random expenditure share weights for basic headings can be added to some data set using the function `rweights()`. These weights can be the same for each basic heading in each region, differ across basic headings but are the same for each region, or differ across basic headings and regions. This is shown below, where we sample the weights for the individual products (and not basic headings):
 ```{r}
-# constant expenditure weights:
+# constant expenditure share weights:
 dt.gaps[, "w1" := rweights(r=r, b=n, type=~1)]
 dt.gaps[, tapply(X=w1, INDEX=list(n,r), FUN=mean)]
 
@@ -216,18 +233,18 @@ dt.gaps[, list("w1"=sum(w1),"w2"=sum(w2),"w3"=sum(w3)), by="r"]
 
 ### Price data
 
-The previous steps to simulate random price data are put together in the function `rdata()`. This function easily simulates random price data for a specified number of regions, basic headings, and individual products including gaps and weights. However, beside this easier usage, there are some additional benefits:
+The previous steps to simulate random price data are put together in the function `rdata()`. This function easily simulates random price data for a specified number of regions, basic headings, and individual products including gaps and weights. Beside this easier usage, there are some additional benefits:
 
 * Prices *and* quantities for each individual product are simulated.
 * Sales can be introduced. Some prices and quantities are adjusted by a random factor. The sales are flagged in the data.
 * The generation of prices follows a more sophisticated model (see also the NLCPD method below):
 \begin{equation}
-  p_{bn}^r = \pi_{bn} \ (P^r)^{\delta_{bn}} \ u_{bn}^r \ ,
+  p_{bi}^r = v_{bi} \ (P^r)^{\delta_{bi}} \ u_{bi}^r \ ,
 \end{equation}
-where the price of product $n$ in region $r$, $p_{bn}^r$, is explained by the general product price, $\pi_{bn}$, the product-specific elasticities $\delta_{bn}$, and the regional price level, $P^r$. The error term $u_{bn}^r$ follows a lognormal distribution.
+where the price of product $i$ in region $r$ and basic heading $b$, $p_{bi}^r$, is explained by the general product price, $v_{bi}$, the product-specific elasticities $\delta_{bi}$, and the regional price level, $P^r$. The error term $u_{bi}^r$ follows a lognormal distribution.
 * The parameters used for the data generating process (i.e., the model above) are stored by `rdata()` and can be added to the function output if desired. This is particularly useful for simulations where some calculated price levels are compared to the 'true' price levels underlying the data generation.
 
-The following code snippet shows how easily a connected price data set with gaps, sales and expenditure weights for $B=4$ basic headings with $N_b=(2,2,3,3)$ products in $R=9$ regions can be simulated.
+The following code snippet shows how easily a connected price data set with gaps, sales and expenditure share weights for $B=4$ ($b=1,\ldots,4$) basic headings with $N_b=(2,2,3,3)$ products in $R=9$ regions can be simulated.
 ```{r}
 # simulate random price data:
 set.seed(123)
@@ -252,7 +269,7 @@ head(srp$data)
 # plot prices by basic heading and product:
 boxplot(log(price)~paste(group, product, sep=":"), 
         data=srp$data, 
-        xlab="basic heading / product",
+        xlab="basic heading : product",
         col="skyblue")
 title("Prices by basic heading and individual product")
 ```
@@ -261,7 +278,7 @@ The graph shows that the individual products' prices vary across regions and wit
 
 # Bilateral price indices
 
-Bilateral price indices compute the overall price level difference between two regions. For that purpose, the prices of individual products available in both regions are aggregated into a price index showing the price level difference of the *comparison region* relative to the *base region*. If quantities, expenditure shares, or any other sort of information on economic importance are available, these data can serve as weights in the aggregation. Otherwise, prices must be aggregated without any weights. Both approaches are shown in the following examples, where price data for four products belonging to the same basic heading were collected in five regions.
+Bilateral price indices compute the overall price level difference between two regions. For that purpose, the prices of individual products available in both regions are aggregated into a price index showing the price level difference of the *comparison region* relative to the *base region*. If quantities, expenditure shares, or any other sort of information on economic importance are available, these data can serve as weights in the aggregation. Otherwise, prices must be aggregated without any weights. Both approaches are illustrated in the following examples, in which price data for four products belonging to the same basic heading were collected across five regions.
 
 ```{r, fig.width=7, fig.align='center'}
 # simulate random price data:
@@ -270,30 +287,30 @@ dt <- rdata(R=5, B=1, N=4)
 head(dt)
 ```
 
-## Elementary (unweighted) indices
+## Unweighted indices
 
-If prices are collected by statistical offices locally (*local or field-based price collection*), quantities or any other information of the economic importance of the individual products are usually lacking. Therefore, the prices must be aggregated without any weights. The most prominent *elementary price indices* are implemented in the `pricelevels`-package:
+If prices are collected by statistical offices locally (*local or field-based price collection*), quantities or any other information of the economic importance of the individual products are usually lacking. Therefore, the prices must be aggregated without any weights. The following *elementary price indices* are implemented in the package:
 
-- Carli index [@Carli1804]: $$P_{\text{Carli}}^{sr} = \frac{1}{N} \sum_{n=1}^{N} p_n^r / p_n^s$$
-- Jevons index [@Jevons1865]: $$P_{\text{Jevons}}^{sr} = \prod_{n=1}^{N} \left( p_n^r / p_n^s \right)^{1/N}$$
-- Harmonic mean index [@Jevons1865; @Coggeshall1886]: $$P_{\text{Harmonic}}^{sr} = \frac{N}{\sum_{n=1}^{N} p_n^s / p_n^r}$$
-- Dutot index [@Dutot1738]: $$P_{\text{Dutot}}^{sr} = \frac{\sum_{n=1}^{N} p_n^r}{\sum_{n=1}^{N} p_n^s}$$
-- BMW index [@Balk2005; @Mehrhoff2007]: $$P^{sr}_{\text{BMW}} = \frac{\sum_{n=1}^N \sqrt{p_n^r / p_n^s} }{ \sum_{n=1}^{N} \sqrt{p_n^s / p_n^r} }$$
+- Carli index [@Carli1804]: $$P_{\text{Carli}}^{sr} = \frac{1}{N} \sum_{i=1}^{N} p_i^r / p_i^s$$
+- Jevons index [@Jevons1865]: $$P_{\text{Jevons}}^{sr} = \prod_{i=1}^{N} \left( p_i^r / p_i^s \right)^{1/N}$$
+- Harmonic mean index [@Jevons1865; @Coggeshall1886]: $$P_{\text{Harmonic}}^{sr} = \frac{N}{\sum_{i=1}^{N} p_i^s / p_i^r}$$
+- Dutot index [@Dutot1738]: $$P_{\text{Dutot}}^{sr} = \frac{\sum_{i=1}^{N} p_i^r}{\sum_{i=1}^{N} p_i^s}$$
+- BMW index [@Balk2005; @Mehrhoff2007]: $$P^{sr}_{\text{BMW}} = \frac{\sum_{i=1}^N \sqrt{p_i^r / p_i^s} }{ \sum_{i=1}^{N} \sqrt{p_i^s / p_i^r} }$$
 - CSWD index [@Carruthers1980; @Dalen1992]: $$P_{\text{CSWD}}^{sr} = \sqrt{P_{\text{Carli}}^{sr} \ P_{\text{Harmonic}}^{sr}} \ ,$$
 
-where the indices express the prices of each region $r$ relative to the base region $s$ based on the prices of the individual products $n \left(n=1,\ldots,N\right)$.
+where the price level, $P^{sr}$, expresses the prices of region $r$ ($r=1,\ldots,R$) relative to those of one base region $s$ using the prices of the individual products $i \left(i=1,\ldots,N\right)$.
 
 If we want to compare the prices of each region in the data `dt` to those in region `1` using the Jevons index, we can set region `1` as the base region in the function `jevons()`:
 ```{r}
 dt[, jevons(p=price, r=region, n=product, base="1")]
 ```
-Similarly, we can compute the price index numbers relative the base region `2` using the Dutot index:
+Similarly, we can compute the price levels relative the base region `2`:
 ```{r}
-dt[, dutot(p=price, r=region, n=product, base="2")]
+dt[, jevons(p=price, r=region, n=product, base="2")]
 ```
-The price comparison of each region relative to region `2` are carried out separately (or bilaterally). Each bilateral price comparison thus relies solely on the prices of the two regions that are compared. This is the rationale of bilateral price indices. However, it also results in some undesirable properties. 
+The price comparison of each region relative to a specific base region is carried out separately (or bilaterally). Each bilateral price comparison thus relies solely on the prices of the two regions that are compared. This is the rationale of bilateral price indices. However, it also results in some undesirable properties. 
 
-A price comparison of region `2` to `1` should generally give the same result as the reciprocal of the price comparison of region `1` to `2`. This requirement is denoted as the *country reversal test*. However, as shown below, only the Jevons index and the Dutot index comply with this requirement for the considered data set.
+A price comparison of region `2` to `1` should generally give the same result as the reciprocal of the price comparison of region `1` to `2`. This requirement is known as the *country reversal test*. However, as shown below, only the Jevons and Dutot indices comply with this requirement for the considered data set.
 ```{r}
 # harmonic mean index fails:
 all.equal(
@@ -301,71 +318,71 @@ all.equal(
  1/dt[, harmonic(p=price, r=region, n=product, base="2")][1],
  check.attributes=FALSE)
 
-# carli fails:
+# Carli fails:
 all.equal(
  dt[, carli(p=price, r=region, n=product, base="1")][2],
  1/dt[, carli(p=price, r=region, n=product, base="2")][1],
  check.attributes=FALSE)
 
-# jevons index ok:
+# Jevons index ok:
 all.equal(
  dt[, jevons(p=price, r=region, n=product, base="1")][2],
  1/dt[, jevons(p=price, r=region, n=product, base="2")][1],
  check.attributes=FALSE)
 
-# dutot index ok:
+# Dutot index ok:
 all.equal(
  dt[, dutot(p=price, r=region, n=product, base="1")][2],
  1/dt[, dutot(p=price, r=region, n=product, base="2")][1],
  check.attributes=FALSE)
-
 ```
-The resulting price index numbers of the Carli index and the Harmonic mean index depend on the choice of the base region. Consequently, if one changes the base region also the regional price level differences change.
+The resulting price levels of the Carli index and the Harmonic mean index depend on the choice of the base region. Consequently, if one changes the base region also the regional price level differences change.
 
-Another important requirement on spatial price index numbers is *transitivity*, which demands that a direct price comparison of two regions gives the same result as an indirect comparison of the two regions via a third one. Consequently, transitivity ensures the consistency of a set of price index numbers. Again, if there are no data gaps, the Jevons and Dutot indices are transitive, while the Carli and Harmonic mean indices fail this test.
+Another important requirement for spatial price comparisons is *transitivity*, which demands that a direct price comparison of two regions gives the same result as an indirect comparison of the two regions via a third one. Consequently, transitivity ensures the consistency of a set of regional price levels. Again, if there are no data gaps, the Jevons and Dutot indices are transitive, while the Carli and Harmonic mean indices fail this test.
 
-## Unit value related indices
+## Exogenous price-standardization (or unit value) indices
 
-A unit value divides the total expenditure of several products by the purchased quantities. This concept is only meaningful if the products are homogeneous. Otherwise, the quantities could not be added up in a meaningful way, which would result in a unit value bias. Several approaches exist that try to adjust the quantities in a way that they can be properly added up. Prominent examples are the indices proposed by @Banerjee1977, @Davies1924, and @Lehr1885. They are defined as follows:
+A unit value divides the total expenditure of several products by the purchased quantities. Accordingly, a unit value index [@Drobisch1871a; @Drobisch1871b] can be defined as 
 
-- Unit value index [@Drobisch1871a; @Drobisch1871b]: $$P^{sr}_{\text{Unit-Value}} = \frac{\sum_{n=1} p_n^r q_n^r}{\sum_{n=1} p_n^s q_n^s} \frac{\sum_{n=1} q_n^s}{\sum_{n=1} q_n^r}$$
-- Banerjee index [@Banerjee1977]: $$P^{sr}_{\text{Banerjee}} = \frac{\sum_{n=1} p_n^r q_n^r }{\sum_{n=1} p_n^s q_n^s} \frac{\sum_{n=1} q_n^s \left( p_n^r + p_n^s \right) / 2}{\sum_{n=1}  q_n^r \left( p_n^r + p_n^s \right) / 2}$$
-- Davies index [@Davies1924]: $$P^{sr}_{\text{Davies}} = \frac{\sum_{n=1} p_n^r q_n^r }{\sum_{n=1} p_n^s q_n^s} \frac{\sum_{n=1} q_n^s \sqrt{p_n^r p_n^s}}{\sum_{n=1}  q_n^r \sqrt{p_n^r p_n^s}}$$
-- Lehr index [@Lehr1885]: $$P^{sr}_{\text{Lehr}} = \frac{\sum_{n=1} p_n^r q_n^r }{\sum_{n=1} p_n^s q_n^s} \frac{\sum_{n=1} q_n^s \left( p_n^r q_n^r + p_n^s q_n^s \right) / \left( q_n^r + q_n^s\right)}{\sum_{n=1}  q_n^r \left( p_n^r q_n^r + p_n^s q_n^s \right) / \left( q_n^r + q_n^s\right)} \ ,$$
+$$P^{sr}_{\text{UV}} = \frac{\sum_{i=1} p_i^r q_i^r}{\sum_{i=1} q_i^r} \bigg/ \frac{\sum_{i=1} p_i^s q_i^s}{\sum_{i=1} q_i^s} \ ,$$
+where $q_i^r$ is the purchased quantity of product $i$ in region $r$.
 
-where $q_n^r$ is the purchased quantity of product $n$ in region $r$. The latter three indices can be somehow seen as quality-adjusted unit value indices. This becomes more clear when rewriting the underlying formula as:
-$$P^{sr}_{\text{QAUV}} = \frac{\sum_{n=1} p_n^r q_n^r }{\sum_{n=1} p_n^s q_n^s} \frac{\sum_{n=1} q_n^s z_n^{sr}}{\sum_{n=1}  q_n^r z_n^{sr}} \ ,$$
-where the quality-adjustment factors $z_n^{sr}$ are defined as
-$$z_n^{sr} = \begin{cases} \left( p_n^r + p_n^s \right) / 2 & \text{if Banerjee index} \\ \sqrt{p_n^r p_n^s} & \text{if Davies index} \\ \left( p_n^r q_n^r + p_n^s q_n^s \right) / \left( q_n^r + q_n^s\right) & \text{if Lehr index} \end{cases}$$
-For the standard unit value index, the quality-adjustment factor would simply be 1.
+The concept underlying a unit value index is only meaningful if the products are homogeneous. Otherwise, the summation of non-comparable (or non-standardized) quantities would result in a unit value bias. Several approaches have been proposed in the literature to adjust the quantities so that they can be meaningfully aggregated. Prominent examples are the following three indices.
 
-The indices can be computed separately for each region using the quantities available in the data, e.g., for a unit value index as follows:
-```{r}
-# unit value index:
-dt[, uvalue(p=price, r=region, n=product, q=quantity, base="1")]
-```
-The unit value indices have the drawback that the resulting price index might show price level differences which solely come from the quantities. Hence, even when all prices in two regions are identical, the price index might not be unity due to different quantities. This often undesirable property is avoided by the following weighted price indices.
+- Banerjee index [@Banerjee1977]: $$P^{sr}_{\text{Banerjee}} = \frac{\sum_{i=1} p_i^r q_i^r }{\sum_{i=1}  0.5 \left( p_i^r + p_i^s \right) q_i^r} \bigg/ \frac{\sum_{i=1} p_i^s q_i^s}{\sum_{i=1} 0.5 \left( p_i^r + p_i^s \right) q_i^s}$$
+- Davies index [@Davies1924]: $$P^{sr}_{\text{Davies}} = \frac{\sum_{i=1} p_i^r q_i^r }{\sum_{i=1}  \sqrt{p_i^r p_i^s} q_i^r} \bigg/ \frac{\sum_{i=1} p_i^s q_i^s}{\sum_{i=1} \sqrt{p_i^r p_i^s} q_i^s}$$
+- Lehr index [@Lehr1885]: $$P^{sr}_{\text{Lehr}} = \frac{\sum_{i=1} p_i^r q_i^r }{\sum_{i=1}  q_i^r \left( p_i^r q_i^r + p_i^s q_i^s \right) / \left( q_i^r + q_i^s\right)} \bigg/ \frac{\sum_{i=1} p_i^s q_i^s}{\sum_{i=1} q_i^s \left( p_i^r q_i^r + p_i^s q_i^s \right) / \left( q_i^r + q_i^s\right)} \ .$$
 
-## Quantity or expenditure share weighted indices
+@Auer2014 showed that the three indices, among others, belong to the same class of *generalized unit value indices* (GUV indices). This becomes clear from the following generalized formula of the price levels:
+$$P^{sr}_{\text{GUV}} = \frac{\sum_{i=1} p_i^r q_i^r }{\sum_{i=1} v_i q_i^r} \bigg/ \frac{\sum_{i=1} p_i^s q_i^s}{\sum_{i=1} v_i q_i^s} \ ,$$
+where the price-standardization factors $v_i$ are defined as
+$$v_i = \begin{cases} 0.5 \left( p_i^r + p_i^s \right) & \text{if Banerjee index} \\ \sqrt{p_i^r p_i^s} & \text{if Davies index} \\ \left( p_i^r q_i^r + p_i^s q_i^s \right) / \left( q_i^r + q_i^s\right) & \text{if Lehr index} \end{cases}$$
+For the unit value index, the price-standardization factor would be one.
 
-Not each individual product or basic heading is equally important to consumers. Household consumption considerably varies across basic headings but also for individual products within a basic heading. Neglecting these differences may cause a bias in the price index numbers as the price differences of less important products receive the same weight as more important ones. Therefore, any weighting information available should be included in the price comparison. The `pricelevels`-package offers the following weighted bilateral price indices. They equally work with quantities, $q_n^r$, and weights, $w_n^r$, when the weights can be expressed as regional expenditure shares, i.e., $w_n^r = p_n^r q_n^r / \sum_{j=1}^N p_j^r q_j^r$.
+The unit value index has the drawback that the resulting price levels might show price level differences which solely come from the quantities. Hence, even when all prices in two regions are identical, the price index might not be unity due to different quantities. This often undesirable property is avoided by the following weighted price indices.
 
-- Laspeyres index [@Laspeyres1871]: $$P_{\text{Laspeyres}}^{sr} = \frac{\sum_{n=1}^{N} p_n^r q_n^s}{\sum_{n=1}^{N} p_n^s q_n^s} = \sum_{n=1}^{N} w_n^s \left( p_n^r / p_n^s \right)$$
-- Paasche index [@Paasche1874]: $$P_{\text{Paasche}}^{sr} = \frac{\sum_{n=1}^{N} p_n^r q_n^r}{\sum_{n=1}^{N} p_n^s q_n^r} = \frac{1}{\sum_{n=1}^{N} w_n^r \left( p_n^s / p_n^r \right)}$$
-- Palgrave index [@Palgrave1886]: $$P_{\text{Palgrave}}^{sr} = \sum_{n=1}^N w_n^r \left( p_n^r / p_n^s \right)$$
+## Quantity- and expenditure-share-weighted indices
+
+Not each individual product or basic heading is equally important to consumers. Household consumption considerably varies across basic headings but also for individual products within a basic heading. Neglecting these differences may cause a bias in the regional price levels as the price differences of less important products receive the same weight as more important ones. Therefore, any weighting information available should be included in the price comparison.
+
+The `pricelevels`-package provides the following weighted bilateral price indices, all of which are based on quantities, $q_i^r$. Most of these indices can also be reformulated in terms of weights, $w_i^r$, provided that these can be expressed as regional expenditure shares, i.e., $w_i^r = p_i^r q_i^r / \sum_{j=1}^N p_j^r q_j^r$. This does not apply to the Lowe, Marshall-Edgeworth and (geometric) Young indices.
+
+- Laspeyres index [@Laspeyres1871]: $$P_{\text{Laspeyres}}^{sr} = \frac{\sum_{i=1}^{N} p_i^r q_i^s}{\sum_{i=1}^{N} p_i^s q_i^s} = \sum_{i=1}^{N} w_i^s \left( p_i^r / p_i^s \right)$$
+- Paasche index [@Paasche1874]: $$P_{\text{Paasche}}^{sr} = \frac{\sum_{i=1}^{N} p_i^r q_i^r}{\sum_{i=1}^{N} p_i^s q_i^r} = \frac{1}{\sum_{i=1}^{N} w_i^r \left( p_i^s / p_i^r \right)}$$
+- Palgrave index [@Palgrave1886]: $$P_{\text{Palgrave}}^{sr} = \sum_{i=1}^N w_i^r \left( p_i^r / p_i^s \right)$$
 - Fisher index [@Fisher1921]: $$P_{\text{Fisher}}^{sr} = \sqrt{P_{\text{Laspeyres}}^{sr} \ P_{\text{Paasche}}^{sr}}$$
 - Drobisch index [@Drobisch1871a; @Drobisch1871b]: $$P_{\text{Drobisch}}^{sr} = \left( P_{\text{Laspeyres}}^{sr} + P_{\text{Paasche}}^{sr} \right) / 2$$
-- Lowe index [@Lowe1823]: $$\begin{aligned} P_{\text{Lowe}}^{sr} &= \frac{\sum_{n=1}^{N} p_n^r q_n^b}{\sum_{n=1}^{N} p_n^s q_n^b}\\ &= \sum_{n=1}^{N} w_n^b \left( p_n^r / p_n^s \right) \quad , \text{with} \ w_n^{b} = \frac{p_n^s q_n^b}{\sum_{j=1}^N p_j^s q_j^b} \end{aligned}$$
-- Young index [@Young1812]: $$P_{\text{Young}}^{sr} = \sum_{n=1}^{N} w_n^b \left( p_n^r / p_n^s \right) \quad , \text{with} \ w_n^{b} = \frac{p_n^b q_n^b}{\sum_{j=1}^N p_j^b q_j^b}$$
-- Marshall-Edgeworth index [@Marshall1887; @Edgeworth1925]: $$\begin{aligned} P_{\text{Marshall-Edgeworth}}^{sr} &= \frac{\sum_{n=1}^N p_n^r \left( q_n^r + q_n^s \right)}{\sum_{n=1}^N p_n^s \left( q_n^r + q_n^s \right)} \\ &= \sum_{n=1}^N \bar{w}_n^{sr} \left( p_n^r / p_n^s \right) \quad , \text{with} \ \bar{w}_n^{sr} = \frac{p_n^s \left( q_n^r + q_n^s \right)}{\sum_{j=1}^N p_j^s \left( q_j^r + q_j^s \right)} \end{aligned}$$
-- Walsh index [@Walsh1901]: $$\begin{aligned} P_{\text{Walsh}}^{sr} &= \frac{\sum_{n=1}^{N} \sqrt{q_n^r q_n^s} \ p_n^r}{\sum_{n=1}^{N} \sqrt{q_n^r q_n^s} \ p_n^s}\\ &= \frac{\sum_{n=1}^{N} \left( \bar{w}_n^{sr} / \sum_{j=1}^N \bar{w}_j^{sr} \right) \sqrt{p_n^r / p_n^s}}{\sum_{n=1}^{N} \left( \bar{w}_n^{sr} / \sum_{j=1}^N \bar{w}_j^{sr} \right) \sqrt{p_n^s / p_n^r}} \quad , \text{with} \ \bar{w}_n^{sr} = \sqrt{w_n^r w_n^s} \end{aligned}$$
-- Geometric Laspeyres index: $$P_{\text{Geo-Laspeyres}}^{sr} = \prod_{n=1}^N \left( p_n^r / p_n^s \right)^{w_n^s}$$
-- Geometric Paasche index: $$P_{\text{Geo-Paasche}}^{sr} = \prod_{n=1}^N \left( p_n^r / p_n^s \right)^{w_n^r}$$
-- Geometric Young index: $$P_{\text{Geo-Young}}^{sr} = \prod_{n=1}^{N} \left( p_n^r / p_n^s \right)^{w_n^b} \quad , \text{with} \ w_n^{b} = \frac{p_n^b q_n^b}{\sum_{j=1}^N p_j^b q_j^b}$$
-- Törnqvist index [@Toernqvist1936]: $$\begin{aligned} P_{\text{Törnqvist}}^{sr} &= \sqrt{P_{\text{Geo-Laspeyres}}^{sr} \ P_{\text{Geo-Paasche}}^{sr}}\\ &= \prod_{n=1}^N \left( p_n^r / p_n^s \right)^{\bar{w}_n^{sr} / \sum_{j=1}^N \bar{w}_j^{sr}} \quad , \text{with} \ \bar{w}_n^{sr} = \frac{1}{2} \left( w_n^r + w_n^s \right) \end{aligned}$$
-- Geometric Walsh index [@Walsh1901]: $$P_{\text{Geo-Walsh}}^{sr} = \prod_{n=1}^N \left( p_n^r / p_n^s \right)^{\bar{w}_n^{sr} / \sum_{j=1}^N \bar{w}_j^{sr}} \quad , \text{with} \ \bar{w}_n^{sr} = \sqrt{w_n^r w_n^s}$$
-- Theil index [@Theil1973]: $$P_{\text{Theil}}^{sr} = \prod_{n=1}^N \left( p_n^r / p_n^s \right)^{\bar{w}_n^{sr} / \sum_{j=1}^N \bar{w}_j^{sr}} \quad , \text{with} \ \bar{w}_n^{sr} = \left[ \frac{1}{2} \left( w_n^r + w_n^s \right) \ w_n^r \ w_n^s \right]^{1/3}$$
-- Sato-Vartia index [@Sato1976; @Vartia1976]:  $$P_{\text{Sato-Vartia}}^{sr} = \prod_{n=1}^N \left( p_n^r / p_n^s \right)^{\bar{w}_n^{sr} / \sum_{j=1}^N \bar{w}_j^{sr}} \quad , \text{with} \ \bar{w}_n^{sr} = \begin{cases} \frac{w_n^r-w_n^s}{\ln{w_n^r}-\ln{w_n^s}} & w_n^r \neq w_n^s \\ w_n^s & w_n^r = w_n^s \end{cases}$$
+- Lowe index [@Lowe1823]: $$\begin{aligned} P_{\text{Lowe}}^{sr} &= \frac{\sum_{i=1}^{N} p_i^r q_i^b}{\sum_{i=1}^{N} p_i^s q_i^b}\\ &= \sum_{i=1}^{N} w_i^b \left( p_i^r / p_i^s \right) \quad , \text{with} \ w_i^{b} = \frac{p_i^s q_i^b}{\sum_{j=1}^N p_j^s q_j^b} \end{aligned}$$
+- Young index [@Young1812]: $$P_{\text{Young}}^{sr} = \sum_{i=1}^{N} w_i^b \left( p_i^r / p_i^s \right) \quad , \text{with} \ w_i^{b} = \frac{p_i^b q_i^b}{\sum_{j=1}^N p_j^b q_j^b}$$
+- Marshall-Edgeworth index [@Marshall1887; @Edgeworth1925]: $$\begin{aligned} P_{\text{Marshall-Edgeworth}}^{sr} &= \frac{\sum_{i=1}^N p_i^r \left( q_i^r + q_i^s \right)}{\sum_{i=1}^N p_i^s \left( q_i^r + q_i^s \right)} \\ &= \sum_{i=1}^N \bar{w}_i^{sr} \left( p_i^r / p_i^s \right) \quad , \text{with} \ \bar{w}_i^{sr} = \frac{p_i^s \left( q_i^r + q_i^s \right)}{\sum_{j=1}^N p_j^s \left( q_j^r + q_j^s \right)} \end{aligned}$$
+- Walsh index [@Walsh1901]: $$\begin{aligned} P_{\text{Walsh}}^{sr} &= \frac{\sum_{i=1}^{N} \sqrt{q_i^r q_i^s} \ p_i^r}{\sum_{i=1}^{N} \sqrt{q_i^r q_i^s} \ p_i^s}\\ &= \frac{\sum_{i=1}^{N} \left( \bar{w}_i^{sr} / \sum_{j=1}^N \bar{w}_j^{sr} \right) \sqrt{p_i^r / p_i^s}}{\sum_{i=1}^{N} \left( \bar{w}_i^{sr} / \sum_{j=1}^N \bar{w}_j^{sr} \right) \sqrt{p_i^s / p_i^r}} \quad , \text{with} \ \bar{w}_i^{sr} = \sqrt{w_i^r w_i^s} \end{aligned}$$
+- Geometric Laspeyres index: $$P_{\text{Geo-Laspeyres}}^{sr} = \prod_{i=1}^N \left( p_i^r / p_i^s \right)^{w_i^s}$$
+- Geometric Paasche index: $$P_{\text{Geo-Paasche}}^{sr} = \prod_{i=1}^N \left( p_i^r / p_i^s \right)^{w_i^r}$$
+- Geometric Young index: $$P_{\text{Geo-Young}}^{sr} = \prod_{i=1}^{N} \left( p_i^r / p_i^s \right)^{w_i^b} \quad , \text{with} \ w_i^{b} = \frac{p_i^b q_i^b}{\sum_{j=1}^N p_j^b q_j^b}$$
+- Törnqvist index [@Toernqvist1936]: $$\begin{aligned} P_{\text{Törnqvist}}^{sr} &= \sqrt{P_{\text{Geo-Laspeyres}}^{sr} \ P_{\text{Geo-Paasche}}^{sr}}\\ &= \prod_{i=1}^N \left( p_i^r / p_i^s \right)^{\bar{w}_i^{sr} / \sum_{j=1}^N \bar{w}_j^{sr}} \quad , \text{with} \ \bar{w}_i^{sr} = \frac{1}{2} \left( w_i^r + w_i^s \right) \end{aligned}$$
+- Geometric Walsh index [@Walsh1901]: $$P_{\text{Geo-Walsh}}^{sr} = \prod_{i=1}^N \left( p_i^r / p_i^s \right)^{\bar{w}_i^{sr} / \sum_{j=1}^N \bar{w}_j^{sr}} \quad , \text{with} \ \bar{w}_i^{sr} = \sqrt{w_i^r w_i^s}$$
+- Theil index [@Theil1973]: $$P_{\text{Theil}}^{sr} = \prod_{i=1}^N \left( p_i^r / p_i^s \right)^{\bar{w}_i^{sr} / \sum_{j=1}^N \bar{w}_j^{sr}} \quad , \text{with} \ \bar{w}_i^{sr} = \left[ \frac{1}{2} \left( w_i^r + w_i^s \right) \ w_i^r \ w_i^s \right]^{1/3}$$
+- Sato-Vartia index [@Sato1976; @Vartia1976]:  $$P_{\text{Sato-Vartia}}^{sr} = \prod_{i=1}^N \left( p_i^r / p_i^s \right)^{\bar{w}_i^{sr} / \sum_{j=1}^N \bar{w}_j^{sr}} \quad , \text{with} \ \bar{w}_i^{sr} = \begin{cases} \frac{w_i^r-w_i^s}{\ln{w_i^r}-\ln{w_i^s}} & w_i^r \neq w_i^s \\ w_i^s & w_i^r = w_i^s \end{cases}$$
 
 The well-known Laspeyres index can be computed for each region using the quantities available in the data:
 ```{r}
@@ -376,73 +393,118 @@ The same result can be achieved by deriving expenditure shares of the individual
 dt[, "share" := price*quantity/sum(price*quantity), by="region"]
 dt[, laspeyres(p=price, r=region, n=product, w=share, base="1")]
 ```
-While the Laspeyres index uses the quantities (or expenditure shares) of the base region for weighting, the Paasche index relies on the quantities (or expenditure shares) of the comparison regions. By contrast, the Fisher, Walsh, and Törnqvist index average the quantities (or expenditure shares) of the two regions involved in the price comparison. They are also denoted as *superlative price indices*. However, all bilateral indices fail the country reversal and transitivity test if there are gaps in the data. Therefore, multilateral price indices have been developed to deal with this issue. Their use is recommended in particular for spatial price comparisons though they are nowadays more and more used for temporal price comparisons as well.
+While the Laspeyres index uses the quantities (or expenditure shares) of the base region for weighting, the Paasche index relies on the quantities (or expenditure shares) of the comparison region. By contrast, the Fisher, Walsh, and Törnqvist indices average the quantities (or expenditure shares) of the two regions involved in the price comparison. They are also denoted as *superlative price indices*. However, all bilateral indices fail the country reversal and transitivity test if there are gaps in the data. Therefore, multilateral price indices have been developed to deal with this issue. Their use is recommended in particular for spatial price comparisons though they are nowadays more and more used for temporal price comparisons as well.
 
 # Multilateral price indices
 
-Multilateral price indices simultaneously use the prices of all regions involved in the price comparison to compute a set of transitive price index numbers - irrespective of any data gaps. The `pricelevels`-package offers the three most prominent multilateral price indices, and a newly developed extension:
+Multilateral price indices simultaneously use the prices of all regions involved in the price comparison to compute a set of transitive price levels - irrespective of any data gaps. The package offers the following multilateral methods.
 
-- (Nonlinear) CPD method: `cpd()` and `nlcpd()`
+- Exogenous price-standardization methods: `aug.banerjee()`, `aug.lehr()` and `gerardi()`
+- Endogenous price-standardization methods: `gkhamis()`, `ikle()`, `rao()` and `rhajargasht()`
+- CPD and NLCPD methods: `cpd()` and `nlcpd()`
 - GEKS method: `geks()`
-- Multilateral systems of equations: `gkhamis()`, `ikle()`, `rao()`, and `rhajargasht()`
-- Gerardi index: `gerardi()`
 
-## CPD and NLCPD methods
+## Exogenous price-standardization methods
 
-The CPD method [@Summers1973] is a linear regression model that explains the logarithmic price of product $n$ in region $r$, $\ln p_n^r$, by the general product prices, $\ln \pi_n \ (n=1,\ldots,N)$, and the overall regional price levels, $\ln P^r \ (r=1,\ldots,R)$:
+The price-standardization factors for the bilateral Banerjee, Davies and Lehr indices use only the prices (and quantities) of the two considered regions. @Gerardi1974 was the first to generalize this to using the prices of all regions in the sample. Similarly, but for temporal price comparisons, @Auer2016 [; @Auer2017] and @Lamboray2017 independently developed an augmented version of the Lehr index. These multilateral price-standardization methods still define the regional price levels, $P^{sr}$, as 
+$$P^{sr} = \frac{\sum_{i=1} p_i^r q_i^r }{\sum_{i=1} v_i q_i^r} \bigg/ \frac{\sum_{i=1} p_i^s q_i^s}{\sum_{i=1} v_i q_i^s} \ ,$$
+while the price-standardization factors, $v_i$, are augmented to
+$$v_i = \begin{cases}
+(1/R) \sum_{r=1}^R p_i^r & \text{if augmented Banerjee index} \\
+\left( \prod_{r=1}^R p_i^r \right)^{1/R}  & \text{if Gerardi index} \\
+\left( \sum_{r=1}^R p_i^r q_i^s \right) / \sum_{r=1}^R q_i^r & \text{if augmented Lehr index}
+\end{cases}$$
+From this definition, it also becomes clear that the Gerardi index can be understood as an augmented Davies index.
 
-$$\ln p_n^r = \ln \pi_n + \ln P^r + \ln \epsilon_n^r \quad \text{with} \ \ln \epsilon_n^r \sim N(0, \sigma^2)$$
-@Auer2022a recently proposed a generalization of the CPD method. This nonlinear CPD method (NLCPD method) inflates the CPD model by product-specific elasticities $\delta_n \ (n=1,\ldots,N)$:
-
-$$\ln p_n^r = \ln \pi_n + \delta_n \ln P^r + \ln \epsilon_n^r \quad \text{with} \ \ln \epsilon_n^r \sim N(0, \sigma^2)$$
-The CPD method implicitly assumes that all $\delta_n=1$. However, this assumption is not very realistic as price elasticities can considerably differ between the products, particularly at higher levels (e.g., rents versus food).
-
-Estimating the CPD and NLCPD regression model produces estimates for the regional price levels, respectively. However, both methods require a normalization of the estimated price levels $\widehat{\ln P^r}$ to avoid multicollinearity. With normalization $\sum_{r=1}^{R} \widehat{\ln P^r}=0$, the price levels are expressed relative to the regional average; otherwise, the (logarithm of the) price level of one specific region is set to 0. The NLCPD method additionally imposes the restriction $\sum_{n=1}^{N} w_n \widehat{\delta}_n=1$. In this package (function `nlcpd()`), it is always the parameter $\widehat{\delta}_1$ that is derived residually from this restriction.
-
-The CPD and NLCPD methods are implemented in the functions `cpd()` and `nlcpd()`. The functions can be used similarly to those for bilateral indices as shown below. However, if requested by the user, they provide some additional information and they can express the regional price levels relative to the unweighted regional average by setting `base=NULL`.
-```{r}
-# CPD estimation with respect to regional average:
-dt[, cpd(p=price, r=region, n=product, q=quantity, base=NULL)]
-
-# CPD estimation with respect to region 1:
-dt[, cpd(p=price, r=region, n=product, q=quantity, base="1")]
-
-# same price levels with shares as weights:
-dt[, cpd(p=price, r=region, n=product, w=share, base="1")]
-
-# NLCPD estimation with shares as weights:
-dt[, nlcpd(p=price, r=region, n=product, w=share, base="1")]
-```
-If not only the (unlogged) price level estimates but the full regression output is of interest, this can be retrieved by setting `simplify=FALSE` in the functions (shown below for `cpd()`):
-```{r}
-# full CPD regression output:
-dt[, cpd(p=price, r=region, n=product, w=share, simplify=FALSE)]
-```
-The NLCPD method solves a nonlinear optimization problem. Therefore, it is computationally much slower than most other price indices. However, computation speed can be improved by using the Jacobian matrix for the optimization instead of deriving this matrix analytically during optimization. This can be achieved by changing the `settings` in `nlcpd()`.
-```{r}
-set.seed(123)
-dt.big <- rdata(R=50, B=1, N=30, gaps=0.25)
-
-# don't use jacobian matrix:
-system.time(m1 <- dt.big[, nlcpd(p=price, r=region, n=product, q=quantity,
-                              settings=list(use.jac=FALSE), simplify=FALSE,
-                              control=minpack.lm::nls.lm.control("maxiter"=200))])
-
-# use jacobian matrix:
-system.time(m2 <- dt.big[, nlcpd(p=price, r=region, n=product, q=quantity,
-                              settings=list(use.jac=TRUE), simplify=FALSE,
-                              control=minpack.lm::nls.lm.control("maxiter"=200))])
-
-# less computation time needed for m2, but same results as m1:
-all.equal(m1$par, m2$par, tol=1e-05)
-```
-
-As stated earlier, the CPD and NLCPD methods produce transitive price levels. This is also true when there are data gaps. Below, we introduce random gaps in the data `dt`, reestimate the CPD and NLCPD models, and test for transitivity. More precisely, we check if the direct price comparison between regions `2` and `1` is the same as the indirect comparison including region `3`, i.e., $\widehat{P}^{12} = \widehat{P}^{13} \cdot \widehat{P}^{32}$.
+The three indices use observed (or *exogenous*) prices and quantities to define the price-standardization factors. Consequently, they can be solved in one step and do not require any estimation. They still produce transitive regional price levels. This is also true when there are data gaps. Below, we introduce random gaps in the data `dt`, calculate the Gerardi index, and test for transitivity. More precisely, we check if the direct price comparison between regions `2` and `1` is the same as the indirect comparison including region `3`, i.e., $P^{12} = P^{13} \cdot P^{32}$.
 ```{r}
 # introduce 20% data gaps:
 set.seed(1)
 dt.gaps <- dt[!rgaps(r=region, n=product, amount=0.2)]
 
+# Gerardi method:
+P1 <- dt.gaps[, gerardi(p=price, r=region, n=product, q=quantity, base="1")]
+P3 <- dt.gaps[, gerardi(p=price, r=region, n=product, q=quantity, base="3")]
+all.equal(P1[2], P1[3]*P3[2], check.attributes=FALSE)
+```
+
+As a consequence of transitivity, the price levels can also be expressed relative to the unweighted regional average by setting `base=NULL`:
+```{r}
+dt.gaps[, gerardi(p=price, r=region, n=product, q=quantity, base=NULL)]
+```
+
+## Endogenous price-standardization methods
+
+The methods in the previous section define the price-standardization factors using observed (or exogenous) prices and quantities of all regions. By contrast, the following methods define the factors using also the non-observable (or *endogenous*) regional price levels. To this end, the methods set up a system of interrelated equations of international product prices (or price-standardization factors), $v_i \ (i=1,\ldots,N)$, and regional price levels, $P^r \ (r=1,\ldots,R)$, which must be solved iteratively. 
+
+- The **Geary-Khamis method** [@Geary1958; @Khamis1972] defines the international product prices and regional price levels as
+$$v_i = \frac{\sum_{r=1}^{R} q_i^r \left( p_i^r/ P^r \right)}{\sum_{r=1}^{R} q_i^r} \quad \text{and} \quad P^r = \frac{\sum_{i=1}^{N} p_i^r q_i^r}{\sum_{i=1}^{N} \pi_i q_i^r} = \left[ \sum_{i=1}^{N} w_i^r \left( p_i^r / v_i \right)^{-1} \right]^{-1} \, ,$$
+where the weights $w_i^r= p_i^r q_i^r / \sum_{j=1}^{N} p_j^r q_j^r$ represent expenditure shares. @Diewert1999 showed that this system of interrelated equations can also be solved analytically using matrix algebra.
+
+- The **Iklé method** [@Ikle1972; @Dikhanov1994; @Balk1996] defines the regional price levels in the same way as the Geary-Khamis method, while the international product prices use expenditure shares instead of quantities:
+$$v_i = \left[ \frac{\sum_{r=1}^{R} w_i^r \left( p_i^r / P^r \right)^{-1}}{\sum_{r=1}^{R} w_i^r} \right]^{-1} \quad \text{and} \quad P^r = \left[ \sum_{i=1}^{N} w_i^r \left( p_i^r / v_i \right)^{-1} \right]^{-1} \, . $$
+Therefore, the Iklé price levels suffer less from the *Gerschenkorn effect* than the Geary-Khamis price levels as bigger countries do not receive more influence in the calculations than smaller countries. 
+
+- The **Rao method** [@Rao1990] derives the international product prices and regional price levels from a geometric definition of the following interrelated equations:
+$$v_i = \prod_{r=1}^{R} \left( p_i^r / P^r \right)^{w_i^r / \sum_{s=1}^{R} w_i^s} \quad \text{and} \quad P^r = \prod_{i=1}^{N} \left( p_i^r / v_i \right)^{w_i^r} \, . $$ 
+@Rao2005 showed that the price levels and international product prices obtained using an expenditure-share-weighted CPD method are equivalent to those obtained from the Rao method.
+
+- The **Rao-Hajargasht method** [@Rao2016] sets up the following system of arithmetic-mean-equations:
+$$v_i = \sum_{r=1}^{R} \frac{w_i^r}{\sum_{s=1}^{R} w_i^s} \left( p_i^r / P^r \right) \quad \text{and} \quad P^r = \sum_{i=1}^{N} w_i^r \left( p_i^r / v_i \right) \ . $$
+
+
+The Iklé, Rao and Rao-Hajargasht methods can be calculated with quantities $q_i^r$ or expenditure share weights $w_i^r$. The Geary-Khamis method always requires quantities. However, following @Rao2016[p. 417], unweighted variants exist for the four methods, which are implemented in the respective package functions by setting `q=NULL` and `w=NULL`.
+
+From the above definitions of $P^r$ and $P^s$, the transitive price levels are finally obtained as $P^{sr}=P^{r} / P^{s}$ for all regions $r=1,\ldots,R$.
+```{r}
+# Geary-Khamis method:
+P1.gk <- dt.gaps[, gkhamis(p=price, r=region, n=product, q=quantity, base="1")]
+P3.gk <- dt.gaps[, gkhamis(p=price, r=region, n=product, q=quantity, base="3")]
+all.equal(P1.gk[2], P1.gk[3]*P3.gk[2], check.attributes=FALSE)
+```
+
+## CPD and NLCPD methods
+
+The CPD method [@Summers1973] is based on a linear regression model that explains the logarithmic price of product $i$ in region $r$, $\ln p_i^r$, by the general product prices, $\ln v_i \ (i=1,\ldots,N)$, and the overall regional price levels, $\ln P^r \ (r=1,\ldots,R)$:
+
+$$\ln p_i^r = \ln v_i + \ln P^r + \ln \epsilon_i^r \quad \text{with} \ \ln \epsilon_i^r \sim N(0, \sigma^2)$$
+
+@Auer2025 proposed a generalization of the CPD method. This nonlinear CPD method (NLCPD method) inflates the CPD model by product-specific price level elasticities $\delta_i \ (i=1,\ldots,N)$:
+
+$$\ln p_i^r = \ln v_i + \delta_i \ln P^r + \ln \epsilon_i^r \quad \text{with} \ \ln \epsilon_i^r \sim N(0, \sigma^2)$$
+The CPD method implicitly assumes that all $\delta_i=1$. However, this assumption questionable as price elasticities can considerably differ between products, particularly at higher levels (e.g., rents versus food).
+
+Estimating the CPD and NLCPD regression models produces estimates for the regional price levels. However, both methods require a normalization of the estimated price levels $\widehat{\ln P^r}$ to avoid multicollinearity. With normalization $\sum_{r=1}^{R} \widehat{\ln P^r}=0$, the estimated price levels are expressed relative to the regional average; otherwise, they are expressed relative to one base region whose logarithmic price level is set to zero. The NLCPD method additionally imposes the restriction $\sum_{i=1}^{N} w_i \widehat{\delta}_i=1$. In the function `nlcpd()`, it is typically the parameter $\widehat{\delta}_1$ that is derived residually from this restriction.
+
+The CPD and NLCPD methods are implemented in the functions `cpd()` and `nlcpd()`. They provide the estimated (non-logarithmic) regional price levels. If needed, the full regression output can be retrieved if `simplify=FALSE`. 
+```{r}
+# expenditure-share-weighted CPD estimation with respect to regional average:
+dt[, cpd(p=price, r=region, n=product, w=share, base=NULL)]
+
+# full CPD regression output:
+dt[, cpd(p=price, r=region, n=product, w=share, base =NULL, simplify=FALSE)]
+```
+The NLCPD method solves a nonlinear optimization problem. Therefore, it is computationally much slower than most other price indices. Its computation speed can be improved by using the Jacobian matrix for the optimization (via `settings$use.jac=TRUE`) instead of deriving this matrix analytically during optimization.
+```{r}
+set.seed(123)
+dt.big <- rdata(R=50, B=1, N=30, gaps=0.25)
+
+# don't use Jacobian matrix:
+system.time(m1 <- dt.big[, nlcpd(p=price, r=region, n=product, q=quantity,
+                                 settings=list(use.jac=FALSE), simplify=FALSE,
+                                 control=minpack.lm::nls.lm.control("maxiter"=200))])
+
+# use Jacobian matrix:
+system.time(m2 <- dt.big[, nlcpd(p=price, r=region, n=product, q=quantity,
+                                 settings=list(use.jac=TRUE), simplify=FALSE,
+                                 control=minpack.lm::nls.lm.control("maxiter"=200))])
+
+# less computation time needed for m2, but same results as m1:
+all.equal(m1$par, m2$par, tol=1e-05)
+```
+
+The CPD and NLCPD methods produce transitive price levels even when data gaps are present. 
+```{r}
 # estimate CPD model using different base regions and check transitivity:
 P1.cpd <- dt.gaps[, cpd(p=price, r=region, n=product, q=quantity, base="1")]
 P3.cpd <- dt.gaps[, cpd(p=price, r=region, n=product, q=quantity, base="3")]
@@ -453,114 +515,69 @@ P1.nlcpd <- dt.gaps[, nlcpd(p=price, r=region, n=product, q=quantity, base="1")]
 P3.nlcpd <- dt.gaps[, nlcpd(p=price, r=region, n=product, q=quantity, base="3")]
 all.equal(P1.nlcpd[2], P1.nlcpd[3]*P3.nlcpd[2], check.attributes=FALSE)
 ```
-The results indicate that both the CPD method and the NLCPD method produce transitive price level estimates even when data gaps are present.
 
 ## GEKS method
 
-The GEKS method [@Gini1924; @Gini1931; @Elteto1964; @Szulc1964] is a two-step approach. First, prices are aggregated into bilateral index numbers for every pair of regions in the data. Second, the bilateral index numbers are transformed into a set of transitive index numbers by estimating the linear regression model
+The GEKS method [@Gini1924; @Gini1931; @Elteto1964; @Szulc1964] is a two-step approach. First, prices are aggregated into bilateral price levels for every pair of regions in the data. Second, the bilateral price levels are transformed into a set of transitive price levels by estimating the linear regression model
 $$\ln \dot{P}^{sr} = \ln \left( P^r / P^s \right) + \ln \epsilon^{sr} \quad \text{with} \ \ln \epsilon^{sr} \sim N(0,\sigma^2) \ ,$$
-where $\dot{P}^{sr}$ is the bilateral price index for regions $s$ and $r$ computed in the first stage. For this computation any bilateral index could theoretically be used (and is supported in the `pricelevels`-package). @Rao1986, however, recommend that the bilateral price index satisfies the country reversal test. If, for example, the Jevons index is used in the computations, then it is more precise to denote the resulting index numbers as the GEKS-Jevons price index.
+where $\dot{P}^{sr}$ is the bilateral price level for regions $s$ and $r$ computed in the first stage. In principle, any bilateral index could be used for this computation (and is supported in this package). @Rao1986, however, recommend that the bilateral price index satisfies the country reversal test. For example, when the Jevons index is used in the calculations, the resulting price levels are more accurately referred to as the GEKS-Jevons price levels.
 ```{r}
 # GEKS using Törnqvist:
-dt.gaps[, geks(p=price, r=region, n=product, q=quantity, settings=list(type="toernqvist"))]
+dt.gaps[, geks(p=price, r=region, n=product, q=quantity, settings=list(method="toernqvist"))]
 
 # GEKS using Jevons so quantities have no impact:
-dt.gaps[, geks(p=price, r=region, n=product, q=quantity, settings=list(type="jevons"))]
+dt.gaps[, geks(p=price, r=region, n=product, q=quantity, settings=list(method="jevons"))]
 ```
-The `geks()`-function internally calls the function `index.pairs()` to compute the bilateral indices of all region pairs. The quantities `q` or weights `w` are used within this aggregation of prices into bilateral index numbers (first stage) while the subsequent transformation of these index numbers (second stage) usually does not rely on any weights (but can if specified in `settings$wmethod`). In this case, the solution to the regression model above simplifies to
+The `geks()`-function internally calls the function `index.pairs()` to compute the bilateral price levels of all region pairs. The quantities `q` or weights `w` are used within this aggregation of prices into bilateral price levels (first stage) while the subsequent transformation of these price levels (second stage) usually does not rely on any weights (but can if specified in `settings$w.pairs`). In this case, the solution to the regression model above simplifies to
 $$P_{\text{GEKS-J}}^{1r} = \prod_{s=1}^{R} \left( \dot{P}^{1s}_{\text{J}} \dot{P}^{sr}_{\text{J}} \right)^{1/R} \ ,$$
 if the Jevons index is used and region `1` serves as the base region [@ILO2020 p. 448].
 
-Again, the following checks show that the price index numbers derived with the GEKS-Törnqvist index are transitive:
+Again, the following checks show that the regional price levels derived with the GEKS-Törnqvist index are transitive:
 ```{r}
 # estimate GEKS-Törnqvist using different base regions and 
 # applying weights in second aggregation stage:
 P1.geks <- dt.gaps[, geks(p=price, r=region, n=product, q=quantity, base="1",
-                          settings=list(type="toernqvist", wmethod="obs"))]
+                          settings=list(method="toernqvist", w.pairs="obs"))]
 P3.geks <- dt.gaps[, geks(p=price, r=region, n=product, q=quantity, base="3",
-                          settings=list(type="toernqvist", wmethod="obs"))]
+                          settings=list(method="toernqvist", w.pairs="obs"))]
 
 # check transitivity:
 all.equal(P1.geks[2], P1.geks[3]*P3.geks[2], check.attributes=FALSE)
 ```
 
-## Multilateral systems of equations
-
-The following price indices belong to this very general class of multilateral price indices and are implemented in the `pricelevels`-package.
-
-- Geary-Khamis method [@Geary1958; @Khamis1972]: `gkhamis()`
-- Rao method [@Rao1990]: `rao()`
-- Iklé method [@Ikle1972; @Dikhanov1994; @Balk1996]: `ikle()`
-- Rao-Hajargasht arithmetic method [@Rao2016]: `rhajargasht()`
-
-All methods have in common that they set up a system of interrelated equations of international product prices and regional price levels, which is solved iteratively. It is only the definition of the international product prices and the price levels that differ between the methods.
-
-The *Geary-Khamis method* defines the international average prices, $\pi_n \ (n=1,\ldots,N)$, and the regional price levels, $P^r \ (r=1,\ldots,R)$, as
-$$\pi_n = \frac{\sum_{r=1}^{R} q_n^r \left( p_n^r/ P^r \right)}{\sum_{r=1}^{R} q_n^r} \quad \text{and} \quad P^r = \frac{\sum_{n=1}^{N} p_n^r q_n^r}{\sum_{n=1}^{N} \pi_n q_n^r} = \left[ \sum_{n=1}^{N} w_n^r \left( p_n^r / \pi_n \right)^{-1} \right]^{-1} \, ,$$
-where the weights $w_n^r= p_n^r q_n^r / \sum_{n=1}^{N} p_n^r q_n^r$ represent expenditure shares. This system of interrelated equations can be solved iteratively or analytically using matrix algebra [@Diewert1999]. Which approach is computationally faster depends on the data. 
-```{r}
-# sample data with gaps:
-set.seed(123)
-dt.big <- rdata(R=99, B=1, N=50, gaps=0.25)
-
-# iterative processing:
-system.time(m1 <- dt.big[, gkhamis(p=price, r=region, n=product, q=quantity,
-                                   settings=list(solve="iterative"))])
-
-# matrix algebra:
-system.time(m2 <- dt.big[, gkhamis(p=price, r=region, n=product, q=quantity,
-                                   settings=list(solve="matrix"))])
-
-# compare results:
-all.equal(m1, m2, tol=1e-05)
-```
-
-The *Iklé index* defines the regional price levels $P^r$ exactly in the same way as the Geary-Khamis index. However, the calculation of the international product prices $\pi_n$ uses expenditure shares instead of quantities:
-$$\pi_n = \left[ \frac{\sum_{r=1}^{R} w_n^r \left( p_n^r / P^r \right)^{-1}}{\sum_{r=1}^{R} w_n^r} \right]^{-1} \quad \text{and} \quad P^r = \left[ \sum_{n=1}^{N} w_n^r \left( p_n^r / \pi_n \right)^{-1} \right]^{-1} \, . $$
-Therefore, the Iklé index suffers less from the *Gerschenkorn effect* than the Geary-Khamis index as bigger countries do not receive more influence in the calculations than smaller countries. 
-
-In contrast to the Geary-Khamis index, the Iklé index can be computed with quantities $q_n^r$ *or* expenditure share weights $w_n^r$. This also applies to the *Rao index*, which derives the international product prices, $\pi_n \ (n=1,\ldots,N)$, and regional price levels, $P^r \ (r=1,\ldots,R)$, from the following system of interrelated equations:
-$$\pi_n = \prod_{r=1}^{R} \left( p_n^r / P^r \right)^{w_n^r / \sum_{s=1}^{R} w_n^s} \quad \text{and} \quad P^r = \prod_{n=1}^{N} \left( p_n^r / \pi_n \right)^{w_n^r} \, , $$ 
-while the *Rao-Hajargasht index* sets up the following system of equations:
-
-$$\pi_n = \sum_{r=1}^{R} \frac{w_n^r}{\sum_{s=1}^{R} w_n^s} \left( p_n^r / P^r \right) \quad \text{and} \quad P^r = \sum_{n=1}^{N} w_n^r \left( p_n^r / \pi_n \right) \ . $$
-All formulas above for $\pi_n$ and $P^r$ require quantities (or expenditure share weights). Following @Rao2016[p. 417], however, unweighted variants of the multilateral indices exist, which are implemented in the corresponding functions by setting `q=NULL` or `w=NULL`.
-
-Also the price indices belonging to this class of multilateral systems of equations produce transitive price levels.
-```{r}
-# Geary-Khamis index transitive:
-P1.gk <- dt.gaps[, gkhamis(p=price, r=region, n=product, q=quantity, base="1")]
-P3.gk <- dt.gaps[, gkhamis(p=price, r=region, n=product, q=quantity, base="3")]
-all.equal(P1.gk[2], P1.gk[3]*P3.gk[2], check.attributes=FALSE)
-```
-
-## Gerardi index
-
-The multilateral Gerardi index used by @Eurostat1978 is implemented in the function `gerardi()`. Similar to the indices from the previous section, the Gerardi index defines international product prices, $\pi_n$, and regional price levels, $P^r$:
-
-$$\pi_n = \left( \prod_{r=1}^{R} p_n^r \right)^{1/R} \quad n=1,\ldots,N$$
-and
-$$P^r = \frac{\sum_{n=1}^{N} p_n^r q_n^r}{\sum_{n=1}^{N} \pi_n q_n^r} = \left[ \sum_{n=1}^{N} w_n^r \left( p_n^r / \pi_n \right)^{-1} \right]^{-1} \quad r=1,\ldots,R \, .$$
-
-Consequently, the regional price levels are defined in the same way as for the Geary-Khamis and Iklé methods. It is only the definition of the international product prices that differs. More importantly, however, the $\pi_n$ rely only on the observed prices. Therefore, the Gerardi index does not require an iterative procedure, but can be solved in one step.
-
-One obvious drawback of the Gerardi index is the definition of $\pi_n$ as an unweighted geometric mean even when quantities or expenditure shares are available. Hence, the function `gerardi()` offers another variant where the $\pi_n$'s are computed as weighted geometric means. This can be set by `settings=list(variant="adjusted")`.
-```{r}
-dt.gaps[, gerardi(p=price, r=region, n=product, q=quantity, base="1", settings=list(variant="adjusted"))]
-```
-The Gerardi index produces transitive regional price levels.
-```{r}
-# Gerardi index transitive:
-P1 <- dt.gaps[, gerardi(p=price, r=region, n=product, q=quantity, base="1")]
-P3 <- dt.gaps[, gerardi(p=price, r=region, n=product, q=quantity, base="3")]
-all.equal(P1[2], P1[3]*P3[2], check.attributes=FALSE)
-```
-
 # Some further package features
+
+## Data preparations before calculations
+
+Before any calculations of regional price levels using one of the index number functions start, the provided data are prepared as follows:
+
+  1. Missing values (`NA`) are removed.
+  2. The data are checked to be connected.
+  If this is not the case, the data are subsetted to the block of regions to which the `base` region belongs or to the biggest block of connected regions if `base=NULL`.
+  This is done using the function `connect()`.
+  3. Duplicated observations for each combination of regions and products are aggregated, that is, duplicated prices and weights are averaged and duplicated quantities added up.
+  4. Products with prices in only one region are removed if the data contain more than one region. These observations do not provide no useful information for regional price comparisons but may distort the derivation of expenditure shares (see next step).
+  5. If quantities are available, expenditure share weights are derived as $w_i^r = p_i^r q_i^r / \sum_{j=1}^{N} p_j^r q_j^r$ for each region.
+  If only weights $w_i^r$ are provided, these are normalized such that they add up to one for each region. Except for the CPD and NLCPD methods, the weights must represent expenditure shares.
+
+The following example illustrates this data pre-processing. It also shows that respective warnings are provided to the users.
+```{r}
+# example data:
+dt <- data.table(
+  "region"=c("a","a","a","b","b","b","b"),
+  "product"=as.character(c(1,1,2,1,1,2,2)))
+set.seed(123)
+dt[, "price":=rnorm(n=.N, mean=20, sd=2)]
+dt[, "quantity":=rnorm(n=.N, mean=999, sd=100)]
+dt[1, "price" := NA_real_]
+
+dt[, cpd(p=price, r=region, n=product)]
+```
+
 
 ## Price indices with non-connected price data
 
-Bilateral price indices use solely the direct matches or links between two regions. Hence, indirect links between two regions via a third one are not taken into account. This is different for multilateral price indices, which make use of these indirect links. Consequently, the function output between these indices may differ.
+Bilateral price indices use solely the direct matches or links between two regions. Hence, indirect links between two regions via a third one are not taken into account. This is different for multilateral price indices, which use these indirect links. Consequently, the function output between these indices may differ as illustrated below.
 ```{r}
 # example data:
 dt <- data.table(
@@ -573,16 +590,16 @@ dt[, "quantity":=rnorm(n=.N, mean=999, sd=100)]
 # price matrix:
 with(dt, tapply(X=price, list(product, region), mean))
 ```
-The price matrix shows that prices for products `1` to `3` are available in regions `a`, `b`, and `c`, while prices for products `4` to `7` were recorded in regions `c`, `d`, and `e`. Since in region `c` the prices are complete, the data are connected - either through direct or indirect regional links.
+The price matrix shows that prices for products `1` to `3` are available in regions `a`, `b`, and `c`, while prices for products `4` to `7` were recorded in regions `c`, `d`, and `e`. Since in region `c` the prices are complete, the data are connected, either through direct or indirect regional links.
 ```{r}
 dt[, is.connected(r=region, n=product)] # true
 ```
 However, the price matrix also shows that there are no product matches for regions `a` and `d`, for example. Therefore, any bilateral price index between these two regions is not defined, while the multilateral price indices will provide a price level by taking into account the indirect link of regions `a` and `d` via region `c`.
 ```{r}
-# bilateral jevons index:
+# bilateral Jevons index:
 dt[, jevons(p=price, r=region, n=product, base="a")]
 
-# multilateral unweighted cpd index:
+# multilateral (unweighted) CPD method:
 dt[, cpd(p=price, r=region, n=product, base="a")]
 ```
 If we now assume that there is no region `c`, the data will consist of two separate blocks of regions and, thus, become non-connected.
@@ -604,54 +621,35 @@ dt2[, jevons(p=price, r=region, n=product, base="a")]
 # multilateral unweighted cpd index:
 dt2[, cpd(p=price, r=region, n=product, base="a")]
 ```
-As can be seen, the two functions return the price levels for regions `a` and `b` only, while the price levels for regions `c` and `d` are set to `NA`. The functions also print a corresponding warning. All `pricelevels`-warnings can be suppressed in the settings if wanted.
-```{r}
-dt2[, cpd(p=price, r=region, n=product, base="a", settings=list(chatty=FALSE))]
-```
-Also the checking of connectedness can be suppressed. This can be useful in simulations or other cases when it is known that the data are connected. Of course, in our example this setting would result in an error.
-```{r, error=TRUE}
-dt2[, cpd(p=price, r=region, n=product, base="a", settings=list(connect=FALSE))]
-```
-If the data contains duplicated prices or missing values `NA`, these are removed before any calculations start. Prices and weights are averaged within each basic heading for each region and product, while quantities are summed up. Again, a corresponding warning message is returned.
-```{r}
-# example data:
-dt <- data.table(
-  "region"=c("a","a","a","b","b","b","b"),
-  "product"=as.character(c(1,1,2,1,1,2,2)))
-set.seed(123)
-dt[, "price":=rnorm(n=.N, mean=20, sd=2)]
-dt[, "quantity":=rnorm(n=.N, mean=999, sd=100)]
-dt[1, "price" := NA_real_]
+As can be seen, the two functions return the price levels for regions `a` and `b` only, while the price levels for regions `c` and `d` are set to `NA`. 
 
-dt[, cpd(p=price, r=region, n=product)]
-```
 
-## Calculation of multiple price indices at once
+## Simultaneous calculation of multiple price indices
 
-In some situations it is useful to compute the price levels of the regions using multiple price indices. This could be done by calculating, for example, the CPD index, the GEKS-Jevons index, and the Jevons index, separately using the corresponding package functions.
+In some situations it is useful to compute the price levels of the regions using multiple price indices. This could be done by calculating each price index separately using the corresponding package functions.
 ```{r}
 # example data:
 set.seed(123)
 dt <- rdata(R=5, B=1, N=7, gaps=0.2)
 
-# cpd:
-dt[, cpd(p=price, r=region, n=product, base="1")]
-
-# geks-jevons:
-dt[, geks(p=price, r=region, n=product, base="1", setting=list(type="jevons"))]
-
-# jevons:
+# Jevons index:
 dt[, jevons(p=price, r=region, n=product, base="1")]
+
+# GEKS-Jevons method:
+dt[, geks(p=price, r=region, n=product, base="1", setting=list(method="jevons"))]
+
+# CPD method:
+dt[, cpd(p=price, r=region, n=product, base="1")]
 ```
-However, this approach is not convenient and also not efficient as each price index function checks the same user inputs, removes the same missing values and duplicated observations, and connects the same data if needed. This can be time consuming for bigger data sets. The `pricelevels`-package therefore offers the `pricelevels()`-function, which can be used to efficiently calculate multiple price indices at once.
+However, this approach is not convenient and also not efficient as each price index function checks the same user inputs, removes the same missing values and duplicated observations, and connects the same data if needed. This can be time consuming for bigger data sets. Therefore, the package provides the `pricelevels()`-function, which can be used to efficiently calculate multiple price indices at once.
 ```{r}
-dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(type=c("jevons","cpd","geks-jevons")))]
+dt[, pricelevels(p=price, r=region, n=product, base="1", settings=list(method=c("jevons","geks.jevons","cpd")))]
 ```
-If the user wants to compute all unweighted price indices available in the `pricelevels`-package, this can be achieved by setting `settings$type=NULL`:
+If the user wants to compute all unweighted price indices available in the `pricelevels`-package, this can be achieved by defining `method=NULL` in the function `settings`:
 ```{r}
 dt[, pricelevels(p=price, r=region, n=product, base="1")]
 ```
-Similarly, if there are quantities or weights available in the data, all weighted and unweighted price indices available in the `pricelevels`-package are computed at once:
+Similarly, if quantities or weights are available in the data, all weighted and unweighted price indices available in the `pricelevels`-package are computed at once:
 ```{r}
 dt[, pricelevels(p=price, r=region, n=product, q=quantity, base="1")]
 ```
